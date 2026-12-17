@@ -71,10 +71,10 @@ pub trait SnapData: AnnDataOp {
         let chrs = df.column("reference_seq_name").unwrap().str()?;
         let chr_sizes = df.column("reference_seq_length").unwrap().u64()?;
         let res = chrs
-            .into_iter()
+            .iter()
             .flatten()
             .map(|x| x.to_string())
-            .zip(chr_sizes.into_iter().flatten())
+            .zip(chr_sizes.iter().flatten())
             .collect();
         Ok(res)
     }
