@@ -6,7 +6,7 @@ import numpy as np
 
 import snapatac2
 import snapatac2._snapatac2 as internal
-from snapatac2._utils import get_igraph_from_adjacency, is_anndata
+from snapatac2._utils import ensure_igraph, get_igraph_from_adjacency, is_anndata
 
 def leiden(
     adata: internal.AnnData | internal.AnnDataSet | ss.spmatrix,
@@ -70,6 +70,7 @@ def leiden(
     >>> "leiden" in adata.obs
     True
     """
+    ensure_igraph()
     from igraph import set_random_number_generator
     from collections import Counter
     import polars
@@ -183,6 +184,7 @@ def leiden_sweep(
     >>> sorted(scores[0])
     ['n_clusters', 'resolution', 'silhouette_score']
     """
+    ensure_igraph()
     from sklearn.metrics import silhouette_score
     from multiprocess import get_context
 

@@ -2,6 +2,11 @@
 
 ## Nightly (unreleased)
 
+### Breaking Changes:
+
+  - igraph is now an optional dependency, as it is GPL-licensed.
+    Install it with `pip install snapatac2[leiden]` to use `tl.leiden`, `tl.leiden_sweep`, `tl.aggregate_cells`, `tl.pagerank` and `pp.select_features` with `max_iter > 1`.
+
 ## Release 2.10.0 (released July 28, 2026)
 
 ### Features:

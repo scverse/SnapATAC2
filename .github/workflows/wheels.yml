@@ -25,7 +25,7 @@ jobs:
        CIBW_ENVIRONMENT_MACOS: 'MACOSX_DEPLOYMENT_TARGET="10.12"'
        CIBW_SKIP: "pp* *-win32 *-musllinux*"
        CIBW_BUILD: ${{ matrix.python_version }}
-       CIBW_TEST_REQUIRES: pytest hypothesis==6.72.4
+       CIBW_TEST_REQUIRES: pytest hypothesis==6.72.4 igraph
        CIBW_TEST_COMMAND: "pytest {project}/tests --ignore={project}/tests/test_pipeline.py"
 
     steps:

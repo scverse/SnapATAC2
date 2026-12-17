@@ -8,7 +8,7 @@ import rustworkx as rx
 import scipy.sparse as sp
 
 from snapatac2.genome import Genome
-from snapatac2._utils import fetch_seq
+from snapatac2._utils import ensure_igraph, fetch_seq
 from snapatac2._snapatac2 import (
     AnnData, AnnDataSet, link_region_to_gene, PyDNAMotif, spearman
 )
@@ -541,6 +541,7 @@ def pagerank(
     >>> isinstance(ranks, list)
     True
     """
+    ensure_igraph()
     tfs = {network[nid].id for nid in network.node_indices() if network.out_degree(nid) > 0}
     g = _to_igraph(network, node_weights, edge_weights, True)
     pagerank_scores = g.personalized_pagerank(
