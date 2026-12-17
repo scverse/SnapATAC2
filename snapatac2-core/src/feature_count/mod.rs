@@ -6,7 +6,7 @@ mod matrix;
 use std::str::FromStr;
 
 use anndata::{
-    data::DynCsrMatrix, AnnData, AnnDataOp, AnnDataSet, ArrayElemOp, AxisArraysOp, Backend,
+    data::DynIndSparseMatrix, AnnData, AnnDataOp, AnnDataSet, ArrayElemOp, AxisArraysOp, Backend,
     ElemCollectionOp,
 };
 use anyhow::{bail, Context, Result};
@@ -42,13 +42,13 @@ pub trait SnapData: AnnDataOp {
     fn get_base_iter(
         &self,
         chunk_size: usize,
-    ) -> Result<BaseData<impl ExactSizeIterator<Item = (DynCsrMatrix, usize, usize)>>>;
+    ) -> Result<BaseData<impl ExactSizeIterator<Item = (DynIndSparseMatrix, usize, usize)>>>;
 
     /// Read counts stored in the `X` matrix.
     fn read_chrom_values(
         &self,
         chunk_size: usize,
-    ) -> Result<ChromValueIter<<<Self as AnnDataOp>::X as ArrayElemOp>::ArrayIter<DynCsrMatrix>>>
+    ) -> Result<ChromValueIter<<<Self as AnnDataOp>::X as ArrayElemOp>::ArrayIter<DynIndSparseMatrix>>>
     {
         let regions = self
             .var_names()
@@ -105,7 +105,7 @@ impl<B: Backend> SnapData for AnnData<B> {
     fn get_base_iter(
         &self,
         chunk_size: usize,
-    ) -> Result<BaseData<impl ExactSizeIterator<Item = (DynCsrMatrix, usize, usize)>>> {
+    ) -> Result<BaseData<impl ExactSizeIterator<Item = (DynIndSparseMatrix, usize, usize)>>> {
         let obsm = self.obsm();
         if let Some(data) = obsm.get_item_iter(BASE_VALUE, chunk_size) {
             Ok(BaseData::new(self.read_chrom_sizes()?, data))
@@ -137,7 +137,7 @@ impl<B: Backend> SnapData for AnnDataSet<B> {
     fn get_base_iter(
         &self,
         chunk_size: usize,
-    ) -> Result<BaseData<impl ExactSizeIterator<Item = (DynCsrMatrix, usize, usize)>>> {
+    ) -> Result<BaseData<impl ExactSizeIterator<Item = (DynIndSparseMatrix, usize, usize)>>> {
         let obsm = self.obsm();
         if let Some(data) = obsm.get_item_iter(BASE_VALUE, chunk_size) {
             Ok(BaseData::new(self.read_chrom_sizes()?, data))

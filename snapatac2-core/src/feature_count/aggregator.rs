@@ -1,7 +1,7 @@
 use anndata::{data::ArrayConvert, AnnDataOp, ArrayData, ArrayElemOp};
 use anyhow::{ensure, Result};
 use indexmap::IndexSet;
-use nalgebra_sparse::CsrMatrix;
+use crate::utils::{to_csr, CsrMatrix};
 use ndarray::Array2;
 
 pub fn aggregate_x<A: AnnDataOp>(
@@ -34,15 +34,13 @@ pub fn aggregate_x<A: AnnDataOp>(
                         });
                 }
                 ArrayData::CsrMatrix(csr) => {
-                    let csr: CsrMatrix<f64> = csr.try_convert().unwrap();
-                    for (i, row) in csr.row_iter().enumerate() {
+                    let csr: CsrMatrix<f64> = to_csr(csr).unwrap();
+                    for (i, row) in csr.outer_iterator().enumerate() {
                         if let Some(g) = &groupby[pos+i] {
                             let i = groups.get_index_of(g).unwrap();
-                            row.col_indices()
-                                .iter()
-                                .zip(row.values().iter())
+                            row.iter()
                                 .for_each(|(j, v)| {
-                                    result[(i, *j)] += *v;
+                                    result[(i, j)] += *v;
                                 });
                         }
                     }
@@ -65,13 +63,11 @@ pub fn aggregate_x<A: AnnDataOp>(
                     });
                 }
                 ArrayData::CsrMatrix(csr) => {
-                    let csr: CsrMatrix<f64> = csr.try_convert().unwrap();
-                    for row in csr.row_iter() {
-                        row.col_indices()
-                            .iter()
-                            .zip(row.values().iter())
+                    let csr: CsrMatrix<f64> = to_csr(csr).unwrap();
+                    for row in csr.outer_iterator() {
+                        row.iter()
                             .for_each(|(i, v)| {
-                                result[*i] += *v;
+                                result[i] += *v;
                             });
                     }
                 }

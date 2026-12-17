@@ -1,5 +1,5 @@
 use anndata::{
-    data::{ArrayChunk, DataFrameIndex, DynCsrMatrix},
+    data::{ArrayChunk, DataFrameIndex, DynIndSparseMatrix},
     AnnDataOp, ArrayData, AxisArraysOp,
 };
 use anyhow::{bail, Result};
@@ -167,7 +167,7 @@ impl<'py> SnapData for PyAnnData<'py> {
     fn get_base_iter(
         &self,
         chunk_size: usize,
-    ) -> Result<BaseData<impl ExactSizeIterator<Item = (DynCsrMatrix, usize, usize)>>> {
+    ) -> Result<BaseData<impl ExactSizeIterator<Item = (DynIndSparseMatrix, usize, usize)>>> {
         let obsm = self.obsm();
         if let Some(data) = obsm.get_item_iter(BASE_VALUE, chunk_size) {
             Ok(BaseData::new(self.read_chrom_sizes()?, data))

@@ -16,11 +16,11 @@ use snapatac2_core::genome::{
     read_transcripts_from_gff, read_transcripts_from_gtf, Transcript, TranscriptParserOptions,
 };
 use snapatac2_core::utils;
+use snapatac2_core::utils::CsrMatrix;
 use std::ops::Deref;
 
 use bed_utils::{bed, bed::GenomicRange, bed::BED};
 use linreg::lin_reg_imprecise;
-use nalgebra_sparse::CsrMatrix;
 use std::io::BufReader;
 use std::path::PathBuf;
 use std::str::FromStr;
@@ -238,7 +238,7 @@ fn csr_to_rust<'py>(csr: &Bound<'py, PyAny>) -> PyResult<CsrMatrix<f64>> {
     let indices = cast_pyarray(&csr.getattr("indices")?)?;
     let indptr = cast_pyarray(&csr.getattr("indptr")?)?;
     let data = cast_pyarray(&csr.getattr("data")?)?;
-    Ok(CsrMatrix::try_from_csr_data(shape[0], shape[1], indptr, indices, data).unwrap())
+    Ok(CsrMatrix::new((shape[0], shape[1]), indptr, indices, data))
 }
 
 fn cast_pyarray<'py, T: Element>(arr: &Bound<'py, PyAny>) -> PyResult<Vec<T>> {

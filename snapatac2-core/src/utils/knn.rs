@@ -1,4 +1,4 @@
-use nalgebra_sparse::CsrMatrix;
+use super::{csr_from_rows, CsrMatrix};
 use ndarray::{AsArray, Ix2};
 use kdtree::kdtree::KdTree;
 use smallvec::SmallVec;
@@ -59,21 +59,10 @@ fn to_csr_matrix<I, D>(iter: I) -> CsrMatrix<D>
 where
     I: IntoIterator<Item = Vec<(usize, D)>>,
 {
-    let mut data: Vec<D> = Vec::new();
-    let mut indices = Vec::new();
-    let mut indptr = Vec::new();
-
-    let n = iter.into_iter().fold(0, |r_idx, mut row| {
-        row.sort_by(|a, b| a.0.cmp(&b.0));
-        indptr.push(r_idx.try_into().unwrap());
-        let new_idx = r_idx + row.len();
-        let (mut a, mut b) = row.into_iter().unzip();
-        indices.append(&mut a);
-        data.append(&mut b);
-        new_idx
-    });
-    indptr.push(n.try_into().unwrap());
-    CsrMatrix::try_from_csr_data(
-        indptr.len() - 1, indptr.len() - 1, indptr, indices, data
-    ).unwrap()
+    let rows: Vec<_> = iter.into_iter().map(|mut row| {
+        row.sort_by_key(|x| x.0);
+        row
+    }).collect();
+    let n = rows.len();
+    csr_from_rows(rows, n)
 }

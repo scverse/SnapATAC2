@@ -1,4 +1,4 @@
-use nalgebra_sparse::CsrMatrix;
+use crate::utils::CsrMatrix;
 use itertools::Itertools;
 use rayon::iter::{ParallelBridge, ParallelIterator};
 
@@ -17,10 +17,10 @@ pub trait InverseDocumentFrequency {
 /*
 impl InverseDocumentFrequency for &CsrMatrix<f64> {
     fn idf(self) -> Vec<f64> {
-        let mut idf = vec![0.0; self.ncols()];
+        let mut idf = vec![0.0; self.cols()];
         // Compute document frequency for each term
-        self.col_indices().iter().for_each(|i| idf[*i] += 1.0);
-        let n = self.nrows() as f64;
+        self.indices().iter().for_each(|i| idf[*i as usize] += 1.0);
+        let n = self.rows() as f64;
         if idf.iter().all_equal() {
             vec![1.0; idf.len()]
         } else {
@@ -41,11 +41,11 @@ impl InverseDocumentFrequency for &CsrMatrix<f64> {
 impl<I: Iterator<Item = CsrMatrix<f64>>> InverseDocumentFrequency for I {
     fn idf(self) -> Vec<f64> {
         let mut iter = self.peekable();
-        let mut idf = vec![0.0; iter.peek().unwrap().ncols()];
+        let mut idf = vec![0.0; iter.peek().unwrap().cols()];
         let mut n = 0.0;
         iter.for_each(|mat| {
-            mat.col_indices().iter().for_each(|i| idf[*i] += 1.0);
-            n += mat.nrows() as f64;
+            mat.indices().iter().for_each(|i| idf[*i as usize] += 1.0);
+            n += mat.rows() as f64;
         });
         if idf.iter().all_equal() {
             vec![1.0; idf.len()]
@@ -72,17 +72,17 @@ where
     let mut idf: Option<Vec<f64>> = None;
     let mut n = 0.0;
     for mat in input {
-        let ncols = mat.ncols();
+        let ncols = mat.cols();
         if idf.is_none() {
             idf = Some(vec![0.0; ncols]);
         }
         let local: Vec<f64> = mat
-            .row_iter()
+            .outer_iterator()
             .par_bridge()
             .map(|row| {
                 let mut local = vec![0.0; ncols];
-                for i in row.col_indices() {
-                    local[*i] += 1.0;
+                for i in row.indices() {
+                    local[*i as usize] += 1.0;
                 }
                 local
             })
@@ -97,7 +97,7 @@ where
                 *x += y;
             }
         }
-        n += mat.nrows() as f64;
+        n += mat.rows() as f64;
     }
     let idf = idf.unwrap_or_default();
     if idf.iter().all_equal() {
