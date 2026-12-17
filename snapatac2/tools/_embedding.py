@@ -365,12 +365,12 @@ class Spectral:
 
             if orthogonalize:
                 # orthogonalization
-                sigma, V = np.linalg.eig(Q.T @ Q)
+                sigma, V = np.linalg.eigh(Q.T @ Q)
                 sigma = np.sqrt(sigma)
                 B = np.multiply(V.T, self.evals.reshape((1,-1))) @ V
                 np.multiply(B, sigma.reshape((-1, 1)), out=B)
                 np.multiply(B, sigma.reshape((1, -1)), out=B)
-                evals_new, evecs_new = np.linalg.eig(B)
+                evals_new, evecs_new = np.linalg.eigh(B)
 
                 # reorder
                 ix = evals_new.argsort()[::-1]
@@ -390,7 +390,7 @@ def orthogonalize(evals, evecs):
     B = np.multiply(V.T, evals.reshape((1,-1))) @ V
     np.multiply(B, sigma.reshape((-1, 1)), out=B)
     np.multiply(B, sigma.reshape((1, -1)), out=B)
-    evals_new, evecs_new = np.linalg.eig(B)
+    evals_new, evecs_new = np.linalg.eigh(B)
 
     # reorder
     ix = evals_new.argsort()[::-1]
