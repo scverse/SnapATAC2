@@ -69,6 +69,8 @@ Optional dependencies
 `pip install snapatac2` installs the essential dependencies needed for SnapATAC2.
 For certain features, however, additional optional dependencies are necessary:
 
+- igraph: For the `snapatac2.tl.leiden`, `snapatac2.tl.leiden_sweep`, `snapatac2.tl.aggregate_cells` and `snapatac2.tl.pagerank` functions, and for `snapatac2.pp.select_features` with `max_iter > 1`.
+  Install it with `pip install snapatac2[leiden]`.
 - harmonypy: For the `snapatac2.pp.harmony` function.
 - scanorama: For the `snapatac2.pp.scanorama_integrate` function.
 - xgboot: For network structure inference.

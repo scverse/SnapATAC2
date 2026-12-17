@@ -1,3 +1,4 @@
+import importlib.util
 import numpy as np
 import logging
 
@@ -92,6 +93,17 @@ def get_file_format(suffix):
         format = None
     
     return format, compression
+
+def ensure_igraph() -> None:
+    """Raise an informative error if the optional igraph dependency is missing."""
+    if importlib.util.find_spec("igraph"):
+        return
+    msg = (
+        "Please install the igraph package: "
+        "`conda install -c conda-forge python-igraph` or "
+        "`pip install igraph`."
+    )
+    raise ImportError(msg)
 
 def get_igraph_from_adjacency(adj):
     """Get igraph graph from adjacency matrix."""
