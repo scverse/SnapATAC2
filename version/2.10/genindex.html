@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Index &#8212; SnapATAC2 2.10.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/scverse.min.css?v=6851950a" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="_static/scverse-accent.css?v=63f4bee0" />
+    <link rel="stylesheet" type="text/css" href="_static/css/custom.css?v=3c7e44a1" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="_static/documentation_options.js?v=67920a36"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script type="module" src="_static/scripts/readthedocs-integration.js?v=474a8e60"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'genindex';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/scverse/SnapATAC2/refs/heads/main/docs/_static/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2.10';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            false;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="#" />
+    <link rel="search" title="Search" href="search.html" />
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="2.10" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+  
+  <meta name="readthedocs-addons-api-version" content="1" />
+  </head>
+  <body data-default-mode="auto">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+  <aside class="bd-header-announcement d-print-none d-none" aria-label="Announcement" data-pst-announcement-url="https://scverse.org/announcement.html"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">SnapATAC2 2.10.0 documentation</p>
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item">
+<nav class="bd-docs-nav bd-links" aria-label="Site navigation">
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="install.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tutorials/pbmc.html">Quickstart</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Guides</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="tutorials/index.html">Tutorials</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/annotation.html">Annotating cell clusters by integrating single-cell RNA-seq data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/diff.html">Identify differentially accessible regions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/integration.html">Multi-sample Pipeline: analyzing snATAC-seq data of human colon samples</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/modality.html">Multi-modality pipeline: analyzing single-cell multiome data (ATAC + Gene Expression)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/atlas.html">Atlas-scale Analysis: a cell atlas of human chromatin accessibility.</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference external" href="https://kzhang.org/epigenomics-analysis/">Learn</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="api/io.html">AnnData(Set) object manipulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/preprocessing.html">Preprocessing: <code class="code docutils literal notranslate"><span class="pre">pp</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/tools.html">Tools: <code class="code docutils literal notranslate"><span class="pre">tl</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/metrics.html">Metrics</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="api/plotting.html">Plotting: <code class="code docutils literal notranslate"><span class="pre">pl</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="api/_autosummary/snapatac2.pl.tsse.html">snapatac2.pl.tsse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/_autosummary/snapatac2.pl.umap.html">snapatac2.pl.umap</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/_autosummary/snapatac2.pl.motif_enrichment.html">snapatac2.pl.motif_enrichment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/_autosummary/snapatac2.pl.regions.html">snapatac2.pl.regions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/_autosummary/snapatac2.pl.coverage.html">snapatac2.pl.coverage</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/_autosummary/snapatac2.pl.spectral_eigenvalues.html">snapatac2.pl.spectral_eigenvalues</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/_autosummary/snapatac2.pl.network_edge_stat.html">snapatac2.pl.network_edge_stat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/_autosummary/snapatac2.pl.render_plot.html">snapatac2.pl.render_plot</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="api/export.html">Exporting: <code class="code docutils literal notranslate"><span class="pre">ex</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="api/_autosummary/snapatac2.ex.export_fragments.html">snapatac2.ex.export_fragments</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/_autosummary/snapatac2.ex.export_coverage.html">snapatac2.ex.export_coverage</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="api/motif.html">Motif Analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/datasets.html">Datasets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/recipes.html">Recipes</a></li>
+</ul>
+</details></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Project</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="changelog.html">Release notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="develop.html">Development</a></li>
+<li class="toctree-l1"><a class="reference internal" href="citation.html">Citation</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/scverse/SnapATAC2">GitHub</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://discourse.scverse.org/">Discourse</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button
+  type="button"
+  class="pst-navbar-icon sidebar-toggle primary-toggle"
+  aria-label="Site navigation"
+>
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="header-article-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/scverse/SnapATAC2" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://discourse.scverse.org/" title="Discourse" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-discourse fa-lg" aria-hidden="true"></i><span class="visually-hidden">Discourse</span></a>
+        </li>
+</ul></div>
+      
+        <div class="header-article-item"><div
+    class="dropdown scverse-ecosystem-dropdown"
+    data-bs-toggle="tooltip"
+    data-bs-placement="bottom"
+    title="scverse"
+  >
+    <button
+      type="button"
+      class="btn btn-sm nav-link pst-navbar-icon dropdown-toggle"
+      data-bs-toggle="dropdown"
+      aria-expanded="false"
+      aria-label="scverse packages"
+    >
+      <i class="fa-scverse fa-lg fa-fw" aria-hidden="true"></i>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end">
+      <li><a class="dropdown-item" href="https://scverse.org/">scverse.org</a></li>
+          <li>
+            <h6 class="dropdown-header">Core</h6>
+          </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://anndata.scverse.org/"
+                
+              >AnnData</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://decoupler.scverse.org/"
+                
+              >decoupler</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://mudata.scverse.org/"
+                
+              >MuData</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://muon.scverse.org/"
+                
+              >Muon</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pertpy.scverse.org/"
+                
+              >Pertpy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://rapids-singlecell.scverse.org/"
+                
+              >rapids-singlecell</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scanpy.scverse.org/"
+                
+              >Scanpy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scirpy.scverse.org/"
+                
+              >Scirpy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://docs.scvi-tools.org/"
+                
+              >scvi-tools</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item active"
+                href="https://snapatac2.scverse.org/"
+                aria-current="page"
+              >SnapATAC2</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://spatialdata.scverse.org/"
+                
+              >SpatialData</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://squidpy.scverse.org/"
+                
+              >Squidpy</a>
+            </li>
+          <li>
+            <h6 class="dropdown-header">Ecosystem</h6>
+          </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/ratschlab/aestetik#readme"
+                
+              >AESTETIK</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://mannlabs.github.io/alphapepttools/index.html"
+                
+              >AlphaPeptTools</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://ambidose.readthedocs.io"
+                
+              >AmbiDose</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://annbatch.readthedocs.io/"
+                
+              >annbatch</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://anndata.dynverse.org"
+                
+              >anndata for R</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://bioconductor.org/packages/anndataR/"
+                
+              >anndataR</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://annotuneagent.readthedocs.io"
+                
+              >AnnoTuneAgent</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://annsel.readthedocs.io/"
+                
+              >annsel</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://annzarro.readthedocs.io/"
+                
+              >AnnZarro</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://atlas-smilies.readthedocs.io/"
+                
+              >ATLAS</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://www.jkobject.com/benGRN"
+                
+              >benGRN</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://bento-tools.readthedocs.io/"
+                
+              >bento-tools</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://biolord.readthedocs.io/"
+                
+              >biolord</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cell2location.readthedocs.io/"
+                
+              >cell2location</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cblast.readthedocs.io/"
+                
+              >Cell_BLAST</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cell-annotator.readthedocs.io/"
+                
+              >CellAnnotator</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cellcharter.readthedocs.io/"
+                
+              >CellCharter</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cellmapper.readthedocs.io/"
+                
+              >CellMapper</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://morris-lab.github.io/CellOracle.documentation/"
+                
+              >CellOracle</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cellphonedb.readthedocs.io/"
+                
+              >CellphoneDB</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cellrank.readthedocs.io/"
+                
+              >CellRank</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://docs.cellxgene.cziscience.com/"
+                
+              >cellxgene</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cirrocumulus.readthedocs.io/"
+                
+              >Cirrocumulus</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://clone2vec.readthedocs.io/"
+                
+              >clone2vec</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://nvidia.github.io/cuspa/"
+                
+              >cuspa</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://sc-dandelion.readthedocs.io/"
+                
+              >dandelion</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://delnx.readthedocs.io/"
+                
+              >delnx</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://dotools-py.readthedocs.io/"
+                
+              >DOTools_py</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://doubletdetection.readthedocs.io/"
+                
+              >DoubletDetection</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://drvi.readthedocs.io/"
+                
+              >DRVI</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://dvp-io.readthedocs.io"
+                
+              >dvp-io</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://dynamo-release.readthedocs.io/"
+                
+              >dynamo-release</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://episcanpy.readthedocs.io/"
+                
+              >epiScanpy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://eschr.readthedocs.io/"
+                
+              >eschr</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/mikelkou/fava/blob/main/README.md"
+                
+              >fava</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/cafferychen777/flashdeconv#readme"
+                
+              >flashdeconv</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://flowsom.readthedocs.io/"
+                
+              >flowsom</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://gatac.readthedocs.io/"
+                
+              >GATAC</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://gptbioinsightor.readthedocs.io/"
+                
+              >GPTBioInsightor</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://czbiohub-sf.github.io/grassp/"
+                
+              >grassp</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cantinilab.github.io/GRnnData/"
+                
+              >GRnnData</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://gssnng.readthedocs.io/"
+                
+              >gssnng</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://harpy.readthedocs.io/"
+                
+              >harpy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://hotspot.readthedocs.io/"
+                
+              >hotspot</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/remydubois/illico"
+                
+              >illico</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://infercnvpy.readthedocs.io/"
+                
+              >infercnvpy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://kompot.readthedocs.io/"
+                
+              >kompot</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://elihei2.github.io/laminar/docs/"
+                
+              >Laminar</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://lazyslide.readthedocs.io/"
+                
+              >LazySlide</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://liana.scverse.org/"
+                
+              >liana</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://mantispy.readthedocs.io/"
+                
+              >mantispy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://marsilea.readthedocs.io"
+                
+              >Marsilea</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://maxspin.readthedocs.io/"
+                
+              >maxspin</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://moscot.readthedocs.io/page/"
+                
+              >moscot</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://mowgli.readthedocs.io/"
+                
+              >Mowgli</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://multivelo.readthedocs.io/page/api.html"
+                
+              >Multivelo</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://ncountr.readthedocs.io/"
+                
+              >ncountr</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://saeyslab.github.io/nichenetpy/nichenetpy.html"
+                
+              >NicheNetPy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://nichepca.readthedocs.io/"
+                
+              >nichepca</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://prism-oncology.github.io/novae/"
+                
+              >novae</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://omicverse.readthedocs.io/"
+                
+              >omicverse</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://palantir.readthedocs.io/"
+                
+              >Palantir</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://panpipes-pipelines.readthedocs.io/"
+                
+              >Panpipes</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://partipy.readthedocs.io/"
+                
+              >ParTIpy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pathml.readthedocs.io/"
+                
+              >PathML</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/elmbeech/physicelldataloader/blob/master/README.md"
+                
+              >pcdl</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://loosolab.pages.gwdg.de/software/peakqc/"
+                
+              >PEAKQC</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pegasus.readthedocs.io/"
+                
+              >pegasus</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pilot.readthedocs.io/page/api.html"
+                
+              >PILOT</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://popv.readthedocs.io/"
+                
+              >popV</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pycea.readthedocs.io/"
+                
+              >pycea</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pychromvar.readthedocs.io/"
+                
+              >pychromVAR</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pycrosstalker.readthedocs.io"
+                
+              >pyCrossTalkeR</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pydeseq2.readthedocs.io/"
+                
+              >PyDESeq2</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pyLemur.readthedocs.io/"
+                
+              >pyLemur</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pyscenic.readthedocs.io/"
+                
+              >pySCENIC</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pytximport.readthedocs.io/"
+                
+              >pytximport</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pyucell.readthedocs.io/"
+                
+              >pyUCell</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://rectanglepy.readthedocs.io/"
+                
+              >Rectangle</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://sc2spa.readthedocs.io/"
+                
+              >SC2Spa</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scalex.readthedocs.io/"
+                
+              >SCALEX</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scallops.readthedocs.io"
+                
+              >scallops</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scanpro.readthedocs.io/"
+                
+              >scanpro</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scatrans.readthedocs.io"
+                
+              >scATrans</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://sccellfie.readthedocs.io/"
+                
+              >scCellFie</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://www.jkobject.com/scDataLoader/"
+                
+              >scDataLoader</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scfair.readthedocs.io"
+                
+              >scFair</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scfates.readthedocs.io/"
+                
+              >scFates</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scgen.readthedocs.io/"
+                
+              >scGen</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://schist.readthedocs.io/"
+                
+              >schist</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scib.readthedocs.io/"
+                
+              >scib</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scib-metrics.readthedocs.io/"
+                
+              >scib-metrics</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scib-rapids.readthedocs.io/"
+                
+              >scib-rapids</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://docs.scmcphub.org"
+                
+              >scmcp</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cantinilab.github.io/scPRINT/"
+                
+              >scPRINT</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cantinilab.github.io/scPRINT-2/"
+                
+              >scPRINT-2</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/Bowen-Man/SCTpy#readme"
+                
+              >SCTpy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://sctriangulate.readthedocs.io/page/get_started.html"
+                
+              >scTriangulate</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scvelo.readthedocs.io/"
+                
+              >scVelo</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scviva-tools.readthedocs.io/"
+                
+              >scviva-tools</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/bionetslab/scxmatch"
+                
+              >scxmatch</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scxpand.readthedocs.io/"
+                
+              >scXpand</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://prism-oncology.github.io/scyan/"
+                
+              >scyan</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://sift-sc.readthedocs.io/"
+                
+              >sift-sc</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://sincei.readthedocs.io/"
+                
+              >sincei</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://sobolev-alignment.readthedocs.io/"
+                
+              >Sobolev Alignment</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://prism-oncology.github.io/sopa/"
+                
+              >sopa</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://spatial-eggplant.readthedocs.io/"
+                
+              >spatial-eggplant</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://lukecele.github.io/spatial-continuum-oncology/"
+                
+              >SpatialContinuum</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://helenalc.github.io/spatialdataR"
+                
+              >spatialdataR</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://sagar87.github.io/spatialproteomics"
+                
+              >spatialproteomics</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://spatiomic.org"
+                
+              >spatiomic</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://stminerdoc.readthedocs.io/"
+                
+              >STMiner</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/potulabe/symphonypy"
+                
+              >Symphonypy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://tangram-sc.readthedocs.io/"
+                
+              >tangram</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/HillelCharbit/TAU#readme"
+                
+              >TAU Community Detection</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://M4i-Imaging-Mass-Spectrometry.github.io/thyra/"
+                
+              >thyra</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://treedata.readthedocs.io/"
+                
+              >TreeData</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://vitessce.github.io/vitessce-python/"
+                
+              >vitessce</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://wsidata.readthedocs.io/"
+                
+              >wsidata</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://bioconductor.org/packages/zellkonverter/"
+                
+              >zellkonverter</a>
+            </li>
+    </ul>
+  </div></div>
+      
+        <div class="header-article-item"><button
+  type="button"
+  class="pst-navbar-icon sidebar-toggle secondary-toggle"
+  aria-label="On this page"
+>
+  <span class="fa-solid fa-outdent"></span>
+</button></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+
+<h1 id="index">Index</h1>
+
+<div class="genindex-jumpbox">
+ <a href="#A"><strong>A</strong></a>
+ | <a href="#B"><strong>B</strong></a>
+ | <a href="#C"><strong>C</strong></a>
+ | <a href="#D"><strong>D</strong></a>
+ | <a href="#E"><strong>E</strong></a>
+ | <a href="#F"><strong>F</strong></a>
+ | <a href="#G"><strong>G</strong></a>
+ | <a href="#H"><strong>H</strong></a>
+ | <a href="#I"><strong>I</strong></a>
+ | <a href="#K"><strong>K</strong></a>
+ | <a href="#L"><strong>L</strong></a>
+ | <a href="#M"><strong>M</strong></a>
+ | <a href="#N"><strong>N</strong></a>
+ | <a href="#O"><strong>O</strong></a>
+ | <a href="#P"><strong>P</strong></a>
+ | <a href="#R"><strong>R</strong></a>
+ | <a href="#S"><strong>S</strong></a>
+ | <a href="#T"><strong>T</strong></a>
+ | <a href="#U"><strong>U</strong></a>
+ | <a href="#V"><strong>V</strong></a>
+ | <a href="#W"><strong>W</strong></a>
+ | <a href="#X"><strong>X</strong></a>
+ 
+</div>
+<h2 id="A">A</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.AnnDataSet.adatas.html#snapatac2.AnnDataSet.adatas">adatas (snapatac2.AnnDataSet attribute)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.tl.add_cor_scores.html#snapatac2.tl.add_cor_scores">add_cor_scores() (in module snapatac2.tl)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.tl.add_regr_scores.html#snapatac2.tl.add_regr_scores">add_regr_scores() (in module snapatac2.tl)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.tl.add_tf_binding.html#snapatac2.tl.add_tf_binding">add_tf_binding() (in module snapatac2.tl)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.pp.add_tile_matrix.html#snapatac2.pp.add_tile_matrix">add_tile_matrix() (in module snapatac2.pp)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.tl.aggregate_cells.html#snapatac2.tl.aggregate_cells">aggregate_cells() (in module snapatac2.tl)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.tl.aggregate_X.html#snapatac2.tl.aggregate_X">aggregate_X() (in module snapatac2.tl)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.html#snapatac2.AnnData">AnnData (class in snapatac2)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.AnnDataSet.html#snapatac2.AnnDataSet">AnnDataSet (class in snapatac2)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.genome.GRCh37.html#snapatac2.genome.annotation">annotation (in module snapatac2.genome)</a>, <a href="api/_autosummary/snapatac2.genome.GRCh38.html#snapatac2.genome.annotation">[1]</a>, <a href="api/_autosummary/snapatac2.genome.GRCm38.html#snapatac2.genome.annotation">[2]</a>, <a href="api/_autosummary/snapatac2.genome.GRCm39.html#snapatac2.genome.annotation">[3]</a>, <a href="api/_autosummary/snapatac2.genome.hg19.html#snapatac2.genome.annotation">[4]</a>, <a href="api/_autosummary/snapatac2.genome.hg38.html#snapatac2.genome.annotation">[5]</a>, <a href="api/_autosummary/snapatac2.genome.mm10.html#snapatac2.genome.annotation">[6]</a>, <a href="api/_autosummary/snapatac2.genome.mm39.html#snapatac2.genome.annotation">[7]</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.genome.Genome.html#snapatac2.genome.Genome.annotation">(snapatac2.genome.Genome attribute)</a>
+</li>
+        <li><a href="api/_autosummary/snapatac2.genome.Genome.annotation.html#snapatac2.genome.Genome.annotation">(snapatac2.genome.Genome property)</a>
+</li>
+      </ul></li>
+  </ul></td>
+</tr></table>
+
+<h2 id="B">B</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.AnnData.backend.html#snapatac2.AnnData.backend">backend (snapatac2.AnnData attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.backend.html#snapatac2.AnnDataSet.backend">(snapatac2.AnnDataSet attribute)</a>
+</li>
+      </ul></li>
+  </ul></td>
+</tr></table>
+
+<h2 id="C">C</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.pp.call_cells.html#snapatac2.pp.call_cells">call_cells() (in module snapatac2.pp)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.genome.GRCh37.html#snapatac2.genome.chrom_sizes">chrom_sizes (in module snapatac2.genome)</a>, <a href="api/_autosummary/snapatac2.genome.GRCh38.html#snapatac2.genome.chrom_sizes">[1]</a>, <a href="api/_autosummary/snapatac2.genome.GRCm38.html#snapatac2.genome.chrom_sizes">[2]</a>, <a href="api/_autosummary/snapatac2.genome.GRCm39.html#snapatac2.genome.chrom_sizes">[3]</a>, <a href="api/_autosummary/snapatac2.genome.hg19.html#snapatac2.genome.chrom_sizes">[4]</a>, <a href="api/_autosummary/snapatac2.genome.hg38.html#snapatac2.genome.chrom_sizes">[5]</a>, <a href="api/_autosummary/snapatac2.genome.mm10.html#snapatac2.genome.chrom_sizes">[6]</a>, <a href="api/_autosummary/snapatac2.genome.mm39.html#snapatac2.genome.chrom_sizes">[7]</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.genome.Genome.html#snapatac2.genome.Genome.chrom_sizes">(snapatac2.genome.Genome attribute)</a>
+</li>
+        <li><a href="api/_autosummary/snapatac2.genome.Genome.chrom_sizes.html#snapatac2.genome.Genome.chrom_sizes">(snapatac2.genome.Genome property)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.chunked_X.html#snapatac2.AnnData.chunked_X">chunked_X() (snapatac2.AnnData method)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.chunked_X.html#snapatac2.AnnDataSet.chunked_X">(snapatac2.AnnDataSet method)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.datasets.cis_bp.html#snapatac2.datasets.cis_bp">cis_bp() (in module snapatac2.datasets)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.AnnData.close.html#snapatac2.AnnData.close">close() (snapatac2.AnnData method)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.close.html#snapatac2.AnnDataSet.close">(snapatac2.AnnDataSet method)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.datasets.colon.html#snapatac2.datasets.colon">colon() (in module snapatac2.datasets)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.concat.html#snapatac2.concat">concat() (in module snapatac2)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.copy.html#snapatac2.AnnData.copy">copy() (snapatac2.AnnData method)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.pl.coverage.html#snapatac2.pl.coverage">coverage() (in module snapatac2.pl)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.datasets.cre_HEA.html#snapatac2.datasets.cre_HEA">cre_HEA() (in module snapatac2.datasets)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="D">D</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.tl.dbscan.html#snapatac2.tl.dbscan">dbscan() (in module snapatac2.tl)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.tl.diff_test.html#snapatac2.tl.diff_test">diff_test() (in module snapatac2.tl)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="E">E</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.PyDNAMotifScanner.exist.html#snapatac2.PyDNAMotifScanner.exist">exist() (snapatac2.PyDNAMotifScanner method)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.PyDNAMotifScanner.exists.html#snapatac2.PyDNAMotifScanner.exists">exists() (snapatac2.PyDNAMotifScanner method)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.ex.export_coverage.html#snapatac2.ex.export_coverage">export_coverage() (in module snapatac2.ex)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.ex.export_fragments.html#snapatac2.ex.export_fragments">export_fragments() (in module snapatac2.ex)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="F">F</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.PyDNAMotif.family.html#snapatac2.PyDNAMotif.family">family (snapatac2.PyDNAMotif attribute)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.genome.GRCh37.html#snapatac2.genome.fasta">fasta (in module snapatac2.genome)</a>, <a href="api/_autosummary/snapatac2.genome.GRCh38.html#snapatac2.genome.fasta">[1]</a>, <a href="api/_autosummary/snapatac2.genome.GRCm38.html#snapatac2.genome.fasta">[2]</a>, <a href="api/_autosummary/snapatac2.genome.GRCm39.html#snapatac2.genome.fasta">[3]</a>, <a href="api/_autosummary/snapatac2.genome.hg19.html#snapatac2.genome.fasta">[4]</a>, <a href="api/_autosummary/snapatac2.genome.hg38.html#snapatac2.genome.fasta">[5]</a>, <a href="api/_autosummary/snapatac2.genome.mm10.html#snapatac2.genome.fasta">[6]</a>, <a href="api/_autosummary/snapatac2.genome.mm39.html#snapatac2.genome.fasta">[7]</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.genome.Genome.html#snapatac2.genome.Genome.fasta">(snapatac2.genome.Genome attribute)</a>
+</li>
+        <li><a href="api/_autosummary/snapatac2.genome.Genome.fasta.html#snapatac2.genome.Genome.fasta">(snapatac2.genome.Genome property)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.filename.html#snapatac2.AnnData.filename">filename (snapatac2.AnnData attribute)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.pp.filter_cells.html#snapatac2.pp.filter_cells">filter_cells() (in module snapatac2.pp)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.pp.filter_doublets.html#snapatac2.pp.filter_doublets">filter_doublets() (in module snapatac2.pp)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.PyDNAMotifScanner.find.html#snapatac2.PyDNAMotifScanner.find">find() (snapatac2.PyDNAMotifScanner method)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.metrics.frag_size_distr.html#snapatac2.metrics.frag_size_distr">frag_size_distr() (in module snapatac2.metrics)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.metrics.frip.html#snapatac2.metrics.frip">frip() (in module snapatac2.metrics)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="G">G</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.genome.Genome.html#snapatac2.genome.Genome">Genome (class in snapatac2.genome)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.get_write_options.html#snapatac2.get_write_options">get_write_options() (in module snapatac2)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.genome.GRCh37.html#snapatac2.genome.GRCh37">GRCh37 (in module snapatac2.genome)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.genome.GRCh38.html#snapatac2.genome.GRCh38">GRCh38 (in module snapatac2.genome)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.genome.GRCm38.html#snapatac2.genome.GRCm38">GRCm38 (in module snapatac2.genome)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.genome.GRCm39.html#snapatac2.genome.GRCm39">GRCm39 (in module snapatac2.genome)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="H">H</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.pp.harmony.html#snapatac2.pp.harmony">harmony() (in module snapatac2.pp)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.tl.hdbscan.html#snapatac2.tl.hdbscan">hdbscan() (in module snapatac2.tl)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.genome.hg19.html#snapatac2.genome.hg19">hg19 (in module snapatac2.genome)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.genome.hg38.html#snapatac2.genome.hg38">hg38 (in module snapatac2.genome)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="I">I</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.PyDNAMotif.id.html#snapatac2.PyDNAMotif.id">id (snapatac2.PyDNAMotif attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.PyDNAMotifScanner.id.html#snapatac2.PyDNAMotifScanner.id">(snapatac2.PyDNAMotifScanner attribute)</a>
+</li>
+        <li><a href="api/_autosummary/snapatac2.PyDNAMotifTest.id.html#snapatac2.PyDNAMotifTest.id">(snapatac2.PyDNAMotifTest attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.pp.import_contacts.html#snapatac2.pp.import_contacts">import_contacts() (in module snapatac2.pp)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.pp.import_fragments.html#snapatac2.pp.import_fragments">import_fragments() (in module snapatac2.pp)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.pp.import_values.html#snapatac2.pp.import_values">import_values() (in module snapatac2.pp)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.PyDNAMotif.info_content.html#snapatac2.PyDNAMotif.info_content">info_content() (snapatac2.PyDNAMotif method)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.tl.init_network_from_annotation.html#snapatac2.tl.init_network_from_annotation">init_network_from_annotation() (in module snapatac2.tl)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.is_closed.html#snapatac2.AnnData.is_closed">is_closed() (snapatac2.AnnData method)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.is_closed.html#snapatac2.AnnDataSet.is_closed">(snapatac2.AnnDataSet method)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.isbacked.html#snapatac2.AnnData.isbacked">isbacked (snapatac2.AnnData attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.isbacked.html#snapatac2.AnnDataSet.isbacked">(snapatac2.AnnDataSet attribute)</a>
+</li>
+      </ul></li>
+  </ul></td>
+</tr></table>
+
+<h2 id="K">K</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.tl.kmeans.html#snapatac2.tl.kmeans">kmeans() (in module snapatac2.tl)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.pp.knn.html#snapatac2.pp.knn">knn() (in module snapatac2.pp)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="L">L</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.AnnData.layers.html#snapatac2.AnnData.layers">layers (snapatac2.AnnData attribute)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.tl.leiden.html#snapatac2.tl.leiden">leiden() (in module snapatac2.tl)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.tl.link_tf_to_gene.html#snapatac2.tl.link_tf_to_gene">link_tf_to_gene() (in module snapatac2.tl)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="M">M</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.tl.macs3.html#snapatac2.tl.macs3">macs3() (in module snapatac2.tl)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.pp.make_fragment_file.html#snapatac2.pp.make_fragment_file">make_fragment_file() (in module snapatac2.pp)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.pp.make_gene_matrix.html#snapatac2.pp.make_gene_matrix">make_gene_matrix() (in module snapatac2.pp)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.pp.make_peak_matrix.html#snapatac2.pp.make_peak_matrix">make_peak_matrix() (in module snapatac2.pp)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.tl.marker_regions.html#snapatac2.tl.marker_regions">marker_regions() (in module snapatac2.tl)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.tl.merge_peaks.html#snapatac2.tl.merge_peaks">merge_peaks() (in module snapatac2.tl)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.datasets.Meuleman_2020.html#snapatac2.datasets.Meuleman_2020">Meuleman_2020() (in module snapatac2.datasets)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.genome.mm10.html#snapatac2.genome.mm10">mm10 (in module snapatac2.genome)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.genome.mm39.html#snapatac2.genome.mm39">mm39 (in module snapatac2.genome)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.pp.mnc_correct.html#snapatac2.pp.mnc_correct">mnc_correct() (in module snapatac2.pp)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.pl.motif_enrichment.html#snapatac2.pl.motif_enrichment">motif_enrichment() (in module snapatac2.pl)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.tl.motif_enrichment.html#snapatac2.tl.motif_enrichment">(in module snapatac2.tl)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.tl.multi_spectral.html#snapatac2.tl.multi_spectral">multi_spectral() (in module snapatac2.tl)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="N">N</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.AnnData.n_obs.html#snapatac2.AnnData.n_obs">n_obs (snapatac2.AnnData attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.n_obs.html#snapatac2.AnnDataSet.n_obs">(snapatac2.AnnDataSet attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.n_vars.html#snapatac2.AnnData.n_vars">n_vars (snapatac2.AnnData attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.n_vars.html#snapatac2.AnnDataSet.n_vars">(snapatac2.AnnDataSet attribute)</a>
+</li>
+      </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.PyDNAMotif.name.html#snapatac2.PyDNAMotif.name">name (snapatac2.PyDNAMotif attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.PyDNAMotifScanner.name.html#snapatac2.PyDNAMotifScanner.name">(snapatac2.PyDNAMotifScanner attribute)</a>
+</li>
+        <li><a href="api/_autosummary/snapatac2.PyDNAMotifTest.name.html#snapatac2.PyDNAMotifTest.name">(snapatac2.PyDNAMotifTest attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.pl.network_edge_stat.html#snapatac2.pl.network_edge_stat">network_edge_stat() (in module snapatac2.pl)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="O">O</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.AnnData.obs.html#snapatac2.AnnData.obs">obs (snapatac2.AnnData attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.obs.html#snapatac2.AnnDataSet.obs">(snapatac2.AnnDataSet attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.obs_ix.html#snapatac2.AnnData.obs_ix">obs_ix() (snapatac2.AnnData method)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.obs_ix.html#snapatac2.AnnDataSet.obs_ix">(snapatac2.AnnDataSet method)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.obs_names.html#snapatac2.AnnData.obs_names">obs_names (snapatac2.AnnData attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.obs_names.html#snapatac2.AnnDataSet.obs_names">(snapatac2.AnnDataSet attribute)</a>
+</li>
+      </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.AnnData.obsm.html#snapatac2.AnnData.obsm">obsm (snapatac2.AnnData attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.obsm.html#snapatac2.AnnDataSet.obsm">(snapatac2.AnnDataSet attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.obsp.html#snapatac2.AnnData.obsp">obsp (snapatac2.AnnData attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.obsp.html#snapatac2.AnnDataSet.obsp">(snapatac2.AnnDataSet attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.open.html#snapatac2.AnnData.open">open() (snapatac2.AnnData method)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="P">P</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.datasets.pbmc10k_multiome.html#snapatac2.datasets.pbmc10k_multiome">pbmc10k_multiome() (in module snapatac2.datasets)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.datasets.pbmc500.html#snapatac2.datasets.pbmc500">pbmc500() (in module snapatac2.datasets)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.datasets.pbmc5k.html#snapatac2.datasets.pbmc5k">pbmc5k() (in module snapatac2.datasets)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.tl.prune_network.html#snapatac2.tl.prune_network">prune_network() (in module snapatac2.tl)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.PyDNAMotif.html#snapatac2.PyDNAMotif">PyDNAMotif (class in snapatac2)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.PyDNAMotifScanner.html#snapatac2.PyDNAMotifScanner">PyDNAMotifScanner (class in snapatac2)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.PyDNAMotifTest.html#snapatac2.PyDNAMotifTest">PyDNAMotifTest (class in snapatac2)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="R">R</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.read.html#snapatac2.read">read() (in module snapatac2)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.read_10x_mtx.html#snapatac2.read_10x_mtx">read_10x_mtx() (in module snapatac2)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.read_dataset.html#snapatac2.read_dataset">read_dataset() (in module snapatac2)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.read_motifs.html#snapatac2.read_motifs">read_motifs() (in module snapatac2)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.read_mtx.html#snapatac2.read_mtx">read_mtx() (in module snapatac2)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.pp.recipe_10x_metrics.html#snapatac2.pp.recipe_10x_metrics">recipe_10x_metrics() (in module snapatac2.pp)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.pl.regions.html#snapatac2.pl.regions">regions() (in module snapatac2.pl)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.pl.render_plot.html#snapatac2.pl.render_plot">render_plot() (in module snapatac2.pl)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="S">S</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.pp.scanorama_integrate.html#snapatac2.pp.scanorama_integrate">scanorama_integrate() (in module snapatac2.pp)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.pp.scrublet.html#snapatac2.pp.scrublet">scrublet() (in module snapatac2.pp)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.pp.select_features.html#snapatac2.pp.select_features">select_features() (in module snapatac2.pp)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.set_write_options.html#snapatac2.set_write_options">set_write_options() (in module snapatac2)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.shape.html#snapatac2.AnnData.shape">shape (snapatac2.AnnData attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.shape.html#snapatac2.AnnDataSet.shape">(snapatac2.AnnDataSet attribute)</a>
+</li>
+      </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.tl.spectral.html#snapatac2.tl.spectral">spectral() (in module snapatac2.tl)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.pl.spectral_eigenvalues.html#snapatac2.pl.spectral_eigenvalues">spectral_eigenvalues() (in module snapatac2.pl)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.split_obs_by.html#snapatac2.AnnData.split_obs_by">split_obs_by() (snapatac2.AnnData method)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.split_obs_by.html#snapatac2.AnnDataSet.split_obs_by">(snapatac2.AnnDataSet method)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.subset.html#snapatac2.AnnData.subset">subset() (snapatac2.AnnData method)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.metrics.summary_by_chrom.html#snapatac2.metrics.summary_by_chrom">summary_by_chrom() (in module snapatac2.metrics)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="T">T</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.PyDNAMotifTest.test.html#snapatac2.PyDNAMotifTest.test">test() (snapatac2.PyDNAMotifTest method)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.AnnDataSet.to_adata.html#snapatac2.AnnDataSet.to_adata">to_adata() (snapatac2.AnnDataSet method)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.AnnData.to_memory.html#snapatac2.AnnData.to_memory">to_memory() (snapatac2.AnnData method)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.metrics.tsse.html#snapatac2.metrics.tsse">tsse() (in module snapatac2.metrics)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.pl.tsse.html#snapatac2.pl.tsse">(in module snapatac2.pl)</a>
+</li>
+      </ul></li>
+  </ul></td>
+</tr></table>
+
+<h2 id="U">U</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.pl.umap.html#snapatac2.pl.umap">umap() (in module snapatac2.pl)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.tl.umap.html#snapatac2.tl.umap">(in module snapatac2.tl)</a>
+</li>
+      </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.AnnData.uns.html#snapatac2.AnnData.uns">uns (snapatac2.AnnData attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.uns.html#snapatac2.AnnDataSet.uns">(snapatac2.AnnDataSet attribute)</a>
+</li>
+      </ul></li>
+  </ul></td>
+</tr></table>
+
+<h2 id="V">V</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.AnnData.var.html#snapatac2.AnnData.var">var (snapatac2.AnnData attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.var.html#snapatac2.AnnDataSet.var">(snapatac2.AnnDataSet attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.var_ix.html#snapatac2.AnnData.var_ix">var_ix() (snapatac2.AnnData method)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.var_ix.html#snapatac2.AnnDataSet.var_ix">(snapatac2.AnnDataSet method)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.var_names.html#snapatac2.AnnData.var_names">var_names (snapatac2.AnnData attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.var_names.html#snapatac2.AnnDataSet.var_names">(snapatac2.AnnDataSet attribute)</a>
+</li>
+      </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.AnnData.varm.html#snapatac2.AnnData.varm">varm (snapatac2.AnnData attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.varm.html#snapatac2.AnnDataSet.varm">(snapatac2.AnnDataSet attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.varp.html#snapatac2.AnnData.varp">varp (snapatac2.AnnData attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.varp.html#snapatac2.AnnDataSet.varp">(snapatac2.AnnDataSet attribute)</a>
+</li>
+      </ul></li>
+  </ul></td>
+</tr></table>
+
+<h2 id="W">W</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.PyDNAMotifScanner.with_background.html#snapatac2.PyDNAMotifScanner.with_background">with_background() (snapatac2.PyDNAMotifScanner method)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.PyDNAMotif.with_nucl_prob.html#snapatac2.PyDNAMotif.with_nucl_prob">with_nucl_prob() (snapatac2.PyDNAMotif method)</a>
+</li>
+      <li><a href="api/_autosummary/snapatac2.AnnData.write.html#snapatac2.AnnData.write">write() (snapatac2.AnnData method)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="X">X</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/_autosummary/snapatac2.AnnData.X.html#snapatac2.AnnData.X">X (snapatac2.AnnData attribute)</a>
+
+      <ul>
+        <li><a href="api/_autosummary/snapatac2.AnnDataSet.X.html#snapatac2.AnnDataSet.X">(snapatac2.AnnDataSet attribute)</a>
+</li>
+      </ul></li>
+  </ul></td>
+</tr></table>
+
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item"><div class="scverse-footer-brand">
+  <span>© 2022-2026, Kai Zhang</span>
+    <span>
+      <a href="https://scverse.org/">scverse</a> is a
+      <a href="https://numfocus.org/">NumFOCUS</a> affiliated project.
+    </span>
+    <span>
+      <a href="https://scverse.org/about/roles/">Governance</a>
+      ·
+      <a href="https://discourse.scverse.org/">Discourse</a>
+      ·
+      <a href="https://scverse.org/join/">Get involved</a>
+    </span>
+</div></div>
+      
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+  </body>
+</html>
