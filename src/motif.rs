@@ -50,7 +50,7 @@ use snapatac2_core::motif;
     >>> scanner = motif.with_nucl_prob()
     >>> scanner.exist("ACGTACGT", pvalue=1e-5)
  */
-#[pyclass]
+#[pyclass(from_py_object)]
 #[repr(transparent)]
 #[derive(Clone)]
 pub struct PyDNAMotif(pub motif::DNAMotif);
@@ -203,7 +203,7 @@ impl PyDNAMotif {
     --------
     PyDNAMotif.with_nucl_prob
  */
-#[pyclass]
+#[pyclass(from_py_object)]
 #[repr(transparent)]
 #[derive(Clone)]
 pub struct PyDNAMotifScanner(pub motif::DNAMotifScanner);

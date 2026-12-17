@@ -11,7 +11,7 @@ keywords = ["single-cell", "biology"]
 
 [dependencies]
 #anndata = "0.6.2"
-anndata = { git = "https://github.com/kaizhang/anndata-rs.git", rev = "cf0b312f2834884bd708595a63f12f34f1905b7b"}
+anndata = { git = "https://github.com/kaizhang/anndata-rs.git", rev = "e48e284982cd1f1eade29dd20da5d684c90ded1c"}
 anyhow = "1.0"
 bstr = "1.12"
 byteorder = "1.5"
@@ -31,7 +31,7 @@ ndarray = { version = "0.17", features = ["rayon"] }
 num = "0.4"
 noodles = { version = "0.104", features = ["core", "fastq", "bam", "sam", "gff", "gtf"] }
 nalgebra-sparse = "0.11"
-polars = { version = "0.53", features = ["ndarray", "dtype-categorical"] }
+polars = { version = "0.55", features = ["ndarray", "dtype-categorical"] }
 rayon = "1.11"
 regex = "1.11"
 statrs = "0.18"
