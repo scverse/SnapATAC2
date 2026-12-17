@@ -1,9 +1,9 @@
 use crate::feature_count::{BaseValue, ContactData, BASE_VALUE, FRAGMENT_PAIRED, FRAGMENT_SINGLE};
 use crate::genome::{ChromSizes, GenomeBaseIndex};
+use crate::utils::{csr_from_rows, CsrMatrix};
 use crate::preprocessing::qc::{Contact, Fragment, FragmentQC, FragmentQCBuilder};
 
 use super::qc::BaseValueQC;
-use anndata::data::DynCsrMatrix;
 use anndata::{
     data::array::utils::{from_csr_data, to_csr_data},
     AnnDataOp, ArrayData, AxisArraysOp, ElemCollectionOp,
@@ -14,7 +14,6 @@ use indexmap::IndexSet;
 use indicatif::{style::ProgressStyle, ProgressBar, ProgressDrawTarget, ProgressIterator};
 use itertools::Itertools;
 use log::warn;
-use nalgebra_sparse::CsrMatrix;
 use polars::prelude::{Column, DataFrame, Series};
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::collections::{BTreeMap, HashSet};
@@ -121,7 +120,7 @@ fn make_arraydata<V>(
 where
     V: TryFrom<i64> + Ord + std::marker::Send,
     ArrayData: From<anndata::data::CsrNonCanonical<V>>,
-    ArrayData: From<nalgebra_sparse::CsrMatrix<V>>,
+    ArrayData: From<CsrMatrix<V>>,
     <V as TryFrom<i64>>::Error: std::fmt::Debug,
 {
     let num_features = genome_index.len();
@@ -150,6 +149,8 @@ where
         })
         .collect::<Vec<_>>();
     let (r, c, offset, ind, data) = to_csr_data(counts, num_features);
+    // `from_csr_data` falls back to a non-canonical matrix if there are duplicate entries
+    let offset = offset.into_iter().map(|x| x as usize).collect();
     from_csr_data(r, c, offset, ind, data).unwrap()
 }
 
@@ -295,8 +296,7 @@ where
             })
             .collect();
 
-        let (r, c, offset, ind, data) = to_csr_data(counts, genome_size * genome_size);
-        CsrMatrix::try_from_csr_data(r, c, offset, ind, data).unwrap()
+        csr_from_rows(counts, genome_size * genome_size)
     });
     let contact_map = ContactData::new(chrom_sizes, binding3).with_resolution(bin_size);
 
@@ -358,11 +358,7 @@ where
                 (qc, count)
             })
             .unzip();
-        let (r, c, offset, ind, csr_data) = to_csr_data(counts, genome_size);
-        (
-            qc,
-            CsrMatrix::try_from_csr_data(r, c, offset, ind, csr_data).unwrap(),
-        )
+        (qc, csr_from_rows(counts, genome_size))
     }
 
     let spinner = ProgressBar::with_draw_target(None, ProgressDrawTarget::stderr_with_hz(1))
@@ -394,7 +390,7 @@ where
                 data.map(|x| x.1).collect()
             })
             .collect();
-        let mat: DynCsrMatrix = if chunk[0][0].to_i32().is_some() {
+        let mat: ArrayData = if chunk[0][0].to_i32().is_some() {
             let (qc, mat) = helper::<i32>(chunk, &genome_index, genome_size);
             qc_metrics.extend(qc);
             mat.into()

@@ -1,6 +1,7 @@
 use itertools::Itertools;
 use rayon::iter::{IntoParallelIterator, ParallelIterator, IndexedParallelIterator};
-use nalgebra_sparse::csr::{CsrMatrix, CsrRowMut, CsrRow};
+use super::CsrMatrix;
+use sprs::{CsVecViewI, CsVecViewMutI};
 use std::ops::Deref;
 use ndarray::{ArrayBase, Array2, Axis};
 use statrs::statistics::{Data, Statistics, OrderStatistics, RankTieBreaker};
@@ -171,14 +172,13 @@ pub fn cosine(
     mut mat: CsrMatrix<f64>,
     weights: Option<&[f64]>,
 ) -> Array2<f64> {
-    let n = mat.nrows();
+    let n = mat.rows();
     let mut res = Array2::zeros((n, n));
 
     {
-        let norms: Vec<f64> = mat.row_iter_mut().map(|mut x| {
+        let norms: Vec<f64> = mat.outer_iterator_mut().map(|mut x| {
             if let Some(w) = weights {
-                let (indices, values) = x.cols_and_values_mut();
-                indices.into_iter().zip(values).for_each(|(i, v)| *v = *v * w[*i].sqrt());
+                x.iter_mut().for_each(|(i, v)| *v *= w[i].sqrt());
             }
             l2_norm(x)
         }).collect();
@@ -188,13 +188,13 @@ pub fn cosine(
     }
 
     {
-        let mat_t = mat.transpose();
+        let mat_t = mat.transpose_view().to_csr();
         res.axis_iter_mut(Axis(0)).into_par_iter().enumerate().for_each(|(i, mut row)| {
-            let csr1 = mat.get_row(i).unwrap();
-            csr1.col_indices().into_iter().zip(csr1.values()).for_each(|(k, v1)| {
-                let csr2 = mat_t.get_row(*k).unwrap();
-                csr2.col_indices().into_iter().zip(csr2.values()).for_each(|(j, v2)|
-                    if *j > i { row[[*j]] += v1 * v2; }
+            let csr1 = mat.outer_view(i).unwrap();
+            csr1.iter().for_each(|(k, v1)| {
+                let csr2 = mat_t.outer_view(k).unwrap();
+                csr2.iter().for_each(|(j, v2)|
+                    if j > i { row[[j]] += v1 * v2; }
                 )
             });
         });
@@ -213,36 +213,34 @@ pub fn cosine2(
     mut mat2: CsrMatrix<f64>,
     weights: Option<&[f64]>,
 ) -> Array2<f64> {
-    let n = mat1.nrows();
-    let m = mat2.nrows();
+    let n = mat1.rows();
+    let m = mat2.rows();
     let mut res = Array2::zeros((n, m));
 
     {
-        mat1.row_iter_mut().for_each(|mut x| {
+        mat1.outer_iterator_mut().for_each(|mut x| {
             if let Some(w) = weights {
-                let (indices, values) = x.cols_and_values_mut();
-                indices.into_iter().zip(values).for_each(|(i, v)| *v = *v * w[*i].sqrt());
+                x.iter_mut().for_each(|(i, v)| *v *= w[i].sqrt());
             }
             l2_norm(x);
         });
 
-        mat2.row_iter_mut().for_each(|mut x| {
+        mat2.outer_iterator_mut().for_each(|mut x| {
             if let Some(w) = weights {
-                let (indices, values) = x.cols_and_values_mut();
-                indices.into_iter().zip(values).for_each(|(i, v)| *v = *v * w[*i].sqrt());
+                x.iter_mut().for_each(|(i, v)| *v *= w[i].sqrt());
             }
             l2_norm(x);
         });
     }
 
     {
-        let mat2_t = mat2.transpose();
+        let mat2_t = mat2.transpose_view().to_csr();
         res.axis_iter_mut(Axis(0)).into_par_iter().enumerate().for_each(|(i, mut row)| {
-            let csr1 = mat1.get_row(i).unwrap();
-            csr1.col_indices().into_iter().zip(csr1.values()).for_each(|(k, v1)| {
-                let csr2 = mat2_t.get_row(*k).unwrap();
-                csr2.col_indices().into_iter().zip(csr2.values()).for_each(|(j, v2)| {
-                    row[[*j]] += v1 * v2;
+            let csr1 = mat1.outer_view(i).unwrap();
+            csr1.iter().for_each(|(k, v1)| {
+                let csr2 = mat2_t.outer_view(k).unwrap();
+                csr2.iter().for_each(|(j, v2)| {
+                    row[[j]] += v1 * v2;
                 });
             });
         });
@@ -251,10 +249,10 @@ pub fn cosine2(
 }
 
 
-fn l2_norm(mut row: CsrRowMut<'_, f64>) -> f64 {
-    let max = row.values().into_iter().map(|x| x.abs()).reduce(f64::max).unwrap_or(0.0);
+fn l2_norm(mut row: CsVecViewMutI<'_, f64, u64>) -> f64 {
+    let max = row.data().into_iter().map(|x| x.abs()).reduce(f64::max).unwrap_or(0.0);
     let norm = if max != 0.0 {
-        let mut norm = row.values().into_iter().map(|x| {
+        let mut norm = row.data().into_iter().map(|x| {
             let x_ = x / max;
             x_ * x_
         }).sum::<f64>().sqrt();
@@ -263,7 +261,7 @@ fn l2_norm(mut row: CsrRowMut<'_, f64>) -> f64 {
     } else {
         f64::NAN
     };
-    row.values_mut().into_iter().for_each(|x| { *x /= norm; });
+    row.map_inplace(|x| x / norm);
     norm
 }
 
@@ -400,11 +398,11 @@ pub fn pairwise_distances<F>(
     dist_fn: F,
 ) -> Array2<f64>
 where
-    F: Fn(CsrRow<'_, f64>, CsrRow<'_, f64>) -> f64 + std::marker::Sync,
+    F: Fn(CsVecViewI<'_, f64, u64>, CsVecViewI<'_, f64, u64>) -> f64 + std::marker::Sync,
 {
-    let n1 = mat_x.nrows();
-    let n2 = mat_y.nrows();
+    let n1 = mat_x.rows();
+    let n2 = mat_y.rows();
     let dists = (0..n1).cartesian_product(0..n2).collect::<Vec<_>>().into_par_iter()
-        .map(|(i, j)| dist_fn(mat_x.get_row(i).unwrap(), mat_y.get_row(j).unwrap())).collect();
+        .map(|(i, j)| dist_fn(mat_x.outer_view(i).unwrap(), mat_y.outer_view(j).unwrap())).collect();
     ArrayBase::from_vec(dists).into_shape_with_order((n1, n2)).unwrap()
 }

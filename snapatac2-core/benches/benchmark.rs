@@ -1,5 +1,5 @@
 use criterion::{criterion_group, criterion_main, Criterion};
-use nalgebra_sparse::CsrMatrix;
+use snapatac2_core::utils::CsrMatrix;
 use rand::{rngs::StdRng, Rng, SeedableRng};
 use snapatac2_core::embedding::{InverseDocumentFrequency, idf_from_chunks_parallel};
 
@@ -14,15 +14,15 @@ fn random_csr_matrix(rows: usize, cols: usize, density: f64, rng: &mut StdRng) -
         let mut row_indices = Vec::new();
         for j in 0..cols {
             if rng.gen::<f64>() < density {
-                row_indices.push(j);
+                row_indices.push(j as u64);
             }
         }
         indices.extend(&row_indices);
         data.extend(std::iter::repeat(1.0).take(row_indices.len()));
-        indptr.push(indices.len());
+        indptr.push(indices.len() as u64);
     }
     
-    CsrMatrix::try_from_csr_data(rows, cols, indptr, indices, data).unwrap()
+    CsrMatrix::new((rows, cols), indptr, indices, data)
 }
 
 /// Create a matrix with all columns having the same count (edge case test)
@@ -34,12 +34,12 @@ fn uniform_csr_matrix(rows: usize, cols: usize) -> CsrMatrix<f64> {
     indptr.push(0);
     for _ in 0..rows {
         // Each row has all columns filled
-        indices.extend(0..cols);
+        indices.extend(0..cols as u64);
         data.extend(std::iter::repeat(1.0).take(cols));
-        indptr.push(indices.len());
+        indptr.push(indices.len() as u64);
     }
     
-    CsrMatrix::try_from_csr_data(rows, cols, indptr, indices, data).unwrap()
+    CsrMatrix::new((rows, cols), indptr, indices, data)
 }
 
 /// Create a matrix with some columns having zero counts (edge case test)
@@ -51,12 +51,12 @@ fn sparse_csr_matrix(rows: usize, cols: usize) -> CsrMatrix<f64> {
     indptr.push(0);
     for _ in 0..rows {
         // Only fill first half of columns
-        indices.extend(0..(cols/2));
+        indices.extend(0..(cols / 2) as u64);
         data.extend(std::iter::repeat(1.0).take(cols/2));
-        indptr.push(indices.len());
+        indptr.push(indices.len() as u64);
     }
     
-    CsrMatrix::try_from_csr_data(rows, cols, indptr, indices, data).unwrap()
+    CsrMatrix::new((rows, cols), indptr, indices, data)
 }
 
 fn bench_idf(c: &mut Criterion) {
