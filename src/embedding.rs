@@ -10,6 +10,7 @@ use anyhow::Result;
 use indicatif::{ProgressIterator, ProgressStyle};
 use itertools::Itertools;
 use log::info;
+use anyhow::Context as _;
 use ndarray::{Array1, Array2, Axis};
 use numpy::{array::PyArrayMethods, PyArray1, PyArray2, PyReadonlyArray1, PyReadonlyArray2};
 use pyanndata::data::PyArrayData;
@@ -164,7 +165,7 @@ pub(crate) fn spectral_embedding_nystrom<'py>(
                     $data
                         .x()?
                         .chunks::<DynIndSparseMatrix>(chunk_size * num_threads)?
-                        .expect("X is empty")
+                        .context("X is empty")?
                         .map(move |chunk| {
                             let (x, i, j) = chunk?;
                             let mat: CsrMatrix<f64> = to_csr(x)?;
@@ -188,7 +189,7 @@ pub(crate) fn spectral_embedding_nystrom<'py>(
                 $data
                     .x()?
                     .chunks(chunk_size * num_threads)?
-                    .expect("X is empty")
+                    .context("X is empty")?
                     .map(move |r| {
                         let (x, _, _): (DynIndSparseMatrix, _, _) = r?;
                         let mat: CsrMatrix<f64> = to_csr(x)?;
