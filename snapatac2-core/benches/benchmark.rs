@@ -1,6 +1,6 @@
-use criterion::{criterion_group, criterion_main, Criterion};
-use rand::{rngs::StdRng, Rng, SeedableRng};
-use snapatac2_core::embedding::{idf_from_chunks_parallel, InverseDocumentFrequency};
+use criterion::{Criterion, criterion_group, criterion_main};
+use rand::{Rng, SeedableRng, rngs::StdRng};
+use snapatac2_core::embedding::{InverseDocumentFrequency, idf_from_chunks_parallel};
 use snapatac2_core::utils::CsrMatrix;
 
 /// Generate a random binary CSR matrix with given shape and density
@@ -13,7 +13,7 @@ fn random_csr_matrix(rows: usize, cols: usize, density: f64, rng: &mut StdRng) -
     for _ in 0..rows {
         let mut row_indices = Vec::new();
         for j in 0..cols {
-            if rng.gen::<f64>() < density {
+            if rng.random::<f64>() < density {
                 row_indices.push(j as u64);
             }
         }
