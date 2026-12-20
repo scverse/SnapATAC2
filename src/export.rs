@@ -156,7 +156,7 @@ fn get_coverage_helper<A: SnapData>(
     groups: &[String],
 ) -> Result<HashMap<String, Vec<f64>>> {
     ensure!(
-        adata.n_obs() == groups.len(),
+        adata.n_obs()? == groups.len(),
         "Length of groups must match number of cells"
     );
 
@@ -166,8 +166,8 @@ fn get_coverage_helper<A: SnapData>(
     adata
         .get_fragment_iter(1000)?
         .into_fragment_groups(|i| &groups[i])
-        .for_each(|frags| {
-            frags.into_iter().for_each(|(k, frags)| {
+        .try_for_each(|frags| {
+            frags?.into_iter().for_each(|(k, frags)| {
                 let total = total_counts.entry(k.to_string()).or_insert(0);
                 let count = counts
                     .entry(k.to_string())
@@ -182,8 +182,9 @@ fn get_coverage_helper<A: SnapData>(
                         count[i] += 1.0;
                     }
                 });
-            })
-        });
+            });
+            anyhow::Ok(())
+        })?;
 
     counts.iter_mut().for_each(|(k, v)| {
         let total = *total_counts.get(k).unwrap() as f64 / 1e6;

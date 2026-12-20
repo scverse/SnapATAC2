@@ -1,4 +1,5 @@
 use anyhow::{Result, bail};
+use itertools::Itertools;
 use bed_utils::bed::{map::GIntervalMap, BEDLike, GenomicRange, ParseError, Strand};
 use ndarray::Array2;
 use rkyv::{Archive, Deserialize as RkyvDeserialize, Serialize as RkyvSerialize};
@@ -49,14 +50,15 @@ pub trait QualityControl: SnapData {
             counts
         }
 
-        let n = self.n_obs();
+        let n = self.n_obs()?;
         let mut result: HashMap<String, Vec<f32>> = self
             .read_chrom_sizes()?
-            .into_iter()
+            .into_iter() 
             .map(|(k, _)| (k, vec![0.0; n]))
             .collect();
         if let Ok(fragments) = self.get_fragment_iter(2000) {
-            fragments.into_fragments().for_each(|(data, s, _)| {
+            fragments.into_fragments().try_for_each(|r| {
+                let (data, s, _) = r?;
                 data.into_iter().enumerate().for_each(|(i, fragments)| {
                     let fragments = fragments.into_iter().map(|x| (x.chrom().to_string(), 1.0));
                     let stat = match mode {
@@ -69,10 +71,12 @@ pub trait QualityControl: SnapData {
                             x[s + i] = v;
                         }
                     });
-                })
-            });
+                });
+                anyhow::Ok(())
+            })?;
         } else if let Ok(values) = self.get_base_iter(2000) {
-            values.into_values().for_each(|(data, s, _)| {
+            values.into_values().try_for_each(|r| {
+                let (data, s, _) = r?;
                 data.into_iter().enumerate().for_each(|(i, values)| {
                     let values = values.into_iter().map(|x| (x.chrom.to_string(), x.value()));
                     let stat = match mode {
@@ -85,8 +89,9 @@ pub trait QualityControl: SnapData {
                             x[s + i] = v;
                         }
                     });
-                })
-            });
+                });
+                anyhow::Ok(())
+            })?;
         } else {
             bail!("No data found")
         }
@@ -99,8 +104,9 @@ pub trait QualityControl: SnapData {
         let scores = self
             .get_fragment_iter(2000)?
             .into_fragments()
-            .flat_map(|(list_of_fragments, _, _)| {
-                list_of_fragments
+            .map(|r| {
+                let (list_of_fragments, _, _) = r?;
+                anyhow::Ok(list_of_fragments
                     .into_par_iter()
                     .map(|fragments| {
                         let mut tsse = TSSe::new(promoter);
@@ -108,9 +114,10 @@ pub trait QualityControl: SnapData {
                         library_tsse.lock().unwrap().add_from(&tsse);
                         tsse.result().0
                     })
-                    .collect::<Vec<_>>()
+                    .collect::<Vec<_>>())
             })
-            .collect();
+            .flatten_ok()
+            .collect::<Result<_>>()?;
         Ok((
             scores,
             Arc::into_inner(library_tsse).unwrap().into_inner().unwrap(),
@@ -122,11 +129,12 @@ pub trait QualityControl: SnapData {
     /// and the index represents the fragment length. The first posision of the vector is
     /// reserved for fragments with length larger than the maximum length.
     fn fragment_size_distribution(&self, max_size: usize) -> Result<Vec<usize>> {
-        if let CompressedFragmentIter::FragmentPaired(fragments) =
+        if let CompressedFragmentIter::FragmentPaired(mut fragments) =
             self.get_fragment_iter(500)?.into_inner()
         {
             let mut size_distr = vec![0; max_size + 1];
-            fragments.for_each(|(csr, _, _)| {
+            fragments.try_for_each(|r| {
+                let (csr, _, _) = r?;
                 let values = csr.values();
                 values.iter().for_each(|&v| {
                     let v = v as usize;
@@ -136,7 +144,8 @@ pub trait QualityControl: SnapData {
                         size_distr[0] += 1;
                     }
                 });
-            });
+                anyhow::Ok(())
+            })?;
             Ok(size_distr)
         } else {
             bail!("key 'fragment_paired' is not present in the '.obsm'")
@@ -153,7 +162,8 @@ pub trait QualityControl: SnapData {
         let k = regions.len();
         let fragments = self.get_fragment_iter(2000)?.into_fragments();
         let vec = fragments
-            .map(move |(data, start, end)| {
+            .map(move |r| {
+                let (data, _, _) = r?;
                 let frac = data
                     .into_iter()
                     .map(|fragments| {
@@ -189,13 +199,12 @@ pub trait QualityControl: SnapData {
                         counts
                     })
                     .collect::<Vec<_>>();
-                (frac, start, end)
+                anyhow::Ok(frac)
             })
-            .map(|x| x.0)
-            .flatten()
-            .flatten()
-            .collect::<Vec<_>>();
-        Array2::from_shape_vec((self.n_obs(), regions.len()), vec).map_err(Into::into)
+            .flatten_ok()
+            .flatten_ok()
+            .collect::<Result<Vec<_>>>()?;
+        Array2::from_shape_vec((self.n_obs()?, regions.len()), vec).map_err(Into::into)
     }
 }
 

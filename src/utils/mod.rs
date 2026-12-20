@@ -30,11 +30,11 @@ pub fn aggregate_x<'py>(
     py: Python<'py>,
     anndata: AnnDataLike,
     groupby: Option<Vec<Option<String>>>,
-) -> (Option<Vec<String>>, Bound<'py, PyArray<f64, Ix2>>) {
+) -> PyResult<(Option<Vec<String>>, Bound<'py, PyArray<f64, Ix2>>)> {
     macro_rules! run {
         ($data:expr) => {{
             let (names, mat) = aggregator::aggregate_x(&$data, groupby.as_deref()).unwrap();
-            (names, mat.into_pyarray(py))
+            Ok((names, mat.into_pyarray(py)))
         }};
     }
 

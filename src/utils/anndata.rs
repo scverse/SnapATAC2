@@ -44,7 +44,7 @@ impl<'py> AnnDataOp for PyAnnData<'py> {
         = memory::AxisArrays<'a>
     where
         Self: 'a;
-    fn x(&self) -> Self::X {
+    fn x(&self) -> Result<Self::X> {
         self.0.x()
     }
     fn set_x_from_iter<I, D>(&self, iter: I) -> Result<()>
@@ -60,10 +60,10 @@ impl<'py> AnnDataOp for PyAnnData<'py> {
     fn del_x(&self) -> Result<()> {
         self.0.del_x()
     }
-    fn n_obs(&self) -> usize {
+    fn n_obs(&self) -> Result<usize> {
         self.0.n_obs()
     }
-    fn n_vars(&self) -> usize {
+    fn n_vars(&self) -> Result<usize> {
         self.0.n_vars()
     }
     fn set_n_obs(&self, n: usize) -> Result<()> {
@@ -72,10 +72,10 @@ impl<'py> AnnDataOp for PyAnnData<'py> {
     fn set_n_vars(&self, n: usize) -> Result<()> {
         self.0.set_n_vars(n)
     }
-    fn obs_names(&self) -> DataFrameIndex {
+    fn obs_names(&self) -> Result<DataFrameIndex> {
         self.0.obs_names()
     }
-    fn var_names(&self) -> DataFrameIndex {
+    fn var_names(&self) -> Result<DataFrameIndex> {
         self.0.var_names()
     }
     fn set_obs_names(&self, index: DataFrameIndex) -> Result<()> {
@@ -108,19 +108,19 @@ impl<'py> AnnDataOp for PyAnnData<'py> {
     fn del_var(&self) -> Result<()> {
         self.0.del_var()
     }
-    fn uns(&self) -> Self::ElemCollectionRef<'_> {
+    fn uns(&self) -> Result<Self::ElemCollectionRef<'_>> {
         self.0.uns()
     }
-    fn obsm(&self) -> Self::AxisArraysRef<'_> {
+    fn obsm(&self) -> Result<Self::AxisArraysRef<'_>> {
         self.0.obsm()
     }
-    fn obsp(&self) -> Self::AxisArraysRef<'_> {
+    fn obsp(&self) -> Result<Self::AxisArraysRef<'_>> {
         self.0.obsp()
     }
-    fn varm(&self) -> Self::AxisArraysRef<'_> {
+    fn varm(&self) -> Result<Self::AxisArraysRef<'_>> {
         self.0.varm()
     }
-    fn varp(&self) -> Self::AxisArraysRef<'_> {
+    fn varp(&self) -> Result<Self::AxisArraysRef<'_>> {
         self.0.varp()
     }
     fn del_uns(&self) -> Result<()> {
@@ -138,7 +138,7 @@ impl<'py> AnnDataOp for PyAnnData<'py> {
     fn del_varp(&self) -> Result<()> {
         self.0.del_varp()
     }
-    fn layers(&self) -> Self::AxisArraysRef<'_> {
+    fn layers(&self) -> Result<Self::AxisArraysRef<'_>> {
         self.0.layers()
     }
     fn del_layers(&self) -> Result<()> {
@@ -148,11 +148,11 @@ impl<'py> AnnDataOp for PyAnnData<'py> {
 
 impl<'py> SnapData for PyAnnData<'py> {
     fn get_fragment_iter(&self, chunk_size: usize) -> Result<FragmentData> {
-        let obsm = self.obsm();
+        let obsm = self.obsm()?;
         let matrices: CompressedFragmentIter =
-            if let Some(insertion) = obsm.get_item_iter(FRAGMENT_SINGLE, chunk_size) {
+            if let Some(insertion) = obsm.get_item_iter(FRAGMENT_SINGLE, chunk_size)? {
                 CompressedFragmentIter::FragmentSingle(Box::new(insertion))
-            } else if let Some(fragment) = obsm.get_item_iter(FRAGMENT_PAIRED, chunk_size) {
+            } else if let Some(fragment) = obsm.get_item_iter(FRAGMENT_PAIRED, chunk_size)? {
                 CompressedFragmentIter::FragmentPaired(Box::new(fragment))
             } else {
                 bail!(
@@ -167,9 +167,9 @@ impl<'py> SnapData for PyAnnData<'py> {
     fn get_base_iter(
         &self,
         chunk_size: usize,
-    ) -> Result<BaseData<impl ExactSizeIterator<Item = (DynIndSparseMatrix, usize, usize)>>> {
-        let obsm = self.obsm();
-        if let Some(data) = obsm.get_item_iter(BASE_VALUE, chunk_size) {
+    ) -> Result<BaseData<impl ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>>>> {
+        let obsm = self.obsm()?;
+        if let Some(data) = obsm.get_item_iter(BASE_VALUE, chunk_size)? {
             Ok(BaseData::new(self.read_chrom_sizes()?, data))
         } else {
             bail!("key '_values' is not present in the '.obsm'")
@@ -208,13 +208,13 @@ macro_rules! with_anndata {
         match $anndata {
             AnnDataLike::AnnData(x) => match x.backend().as_str() {
                 H5::NAME => {
-                    $fun!(x.inner_ref::<H5>().deref())
+                    $fun!(x.inner_ref::<H5>()?.deref())
                 }
                 x => panic!("Unsupported backend: {}", x),
             },
             AnnDataLike::AnnDataSet(x) => match x.backend().as_str() {
                 H5::NAME => {
-                    $fun!(x.inner_ref::<H5>().deref())
+                    $fun!(x.inner_ref::<H5>()?.deref())
                 }
                 x => panic!("Unsupported backend: {}", x),
             },

@@ -96,9 +96,9 @@ where
         })
         .peekable();
     if arrays.peek().is_some() {
-        anndata.obsm().add_iter(obsm_key, arrays)?;
+        anndata.obsm()?.add_iter(obsm_key, arrays)?;
         anndata
-            .uns()
+            .uns()?
             .add("reference_sequences", chrom_sizes.to_dataframe())?;
         anndata.set_obs_names(saved_barcodes.into())?;
         anndata.set_obs(qc_to_df(qc))?;
@@ -301,9 +301,9 @@ where
     let contact_map = ContactData::new(chrom_sizes, binding3).with_resolution(bin_size);
 
     anndata.set_x_from_iter(contact_map.into_values::<u32>())?;
-    anndata.set_var_names(anndata.n_vars().into())?;
+    anndata.set_var_names(anndata.n_vars()?.into())?;
 
-    anndata.uns().add(
+    anndata.uns()?.add(
         "reference_sequences",
         DataFrame::new_infer_height(vec![
             Column::new(
@@ -402,9 +402,9 @@ where
         mat
     });
 
-    anndata.obsm().add_iter(BASE_VALUE, arrays)?;
+    anndata.obsm()?.add_iter(BASE_VALUE, arrays)?;
     anndata
-        .uns()
+        .uns()?
         .add("reference_sequences", chrom_sizes.to_dataframe())?;
     anndata.set_obs_names(scanned_barcodes.into_iter().collect())?;
     anndata.set_obs(DataFrame::new_infer_height(vec![Column::new(

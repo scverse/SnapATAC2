@@ -458,7 +458,7 @@ fn _export_tags<D: SnapData, P: AsRef<std::path::Path>>(
     selections: Option<HashSet<String>>,
 ) -> Result<HashMap<String, Vec<PathBuf>>> {
     // Get keys
-    ensure!(data.n_obs() == group_by.len(), "lengths differ");
+    ensure!(data.n_obs()? == group_by.len(), "lengths differ");
     let keys: Vec<(&str, &str)> = match replicates {
         Some(rep) => group_by
             .iter()
@@ -500,15 +500,16 @@ fn _export_tags<D: SnapData, P: AsRef<std::path::Path>>(
     fragments
         .into_fragment_groups(|x| keys[x])
         .progress_with_style(style)
-        .for_each(|vals| {
-            vals.into_par_iter().for_each(|(i, beds)| {
+        .try_for_each(|vals| {
+            vals?.into_par_iter().for_each(|(i, beds)| {
                 if let Some((_, fl)) = files.get(&i) {
                     let mut fl = fl.lock().unwrap();
                     beds.into_iter()
                         .for_each(|bed|  fl.add(bed.1).unwrap());
                 }
-            })
-        });
+            });
+            anyhow::Ok(())
+        })?;
     let mut result = HashMap::new();
     files.into_iter().for_each(|((a, _), (filename, builder))| {
         Arc::into_inner(builder).unwrap().into_inner().unwrap().finish().unwrap();
@@ -560,7 +561,7 @@ fn _call_peaks_bulk<'py, D: SnapData>(
         .into_fragments()
         .progress_with_style(style)
         .try_for_each(|vals| {
-            vals.0.into_iter().flatten().try_for_each(|x| {
+            vals?.0.into_iter().flatten().try_for_each(|x| {
                 let chr = x.chrom().as_bytes();
                 if x.is_single() {
                     match x.strand().unwrap() {

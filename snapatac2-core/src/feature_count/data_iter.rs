@@ -6,6 +6,7 @@ use anndata::backend::{DataType, ScalarType};
 use crate::utils::{csr_from_rows, to_csr, CsrMatrix};
 use anndata::data::{ArrayConvert, CsrNonCanonical, DynArray, DynIndSparseMatrix, Element};
 use anndata::ArrayData;
+use anyhow::{bail, Result};
 use bed_utils::bed::{BEDLike, BedGraph, GenomicRange, Strand};
 use num::rational::Ratio;
 use ndarray::Array1;
@@ -22,17 +23,18 @@ use std::{
 /// index. The matrix contains fragment information, where the row indices correspond to different cells
 /// and the column indices correspond to genomic positions.
 pub enum CompressedFragmentIter {
-    FragmentSingle(Box<dyn Sync + ExactSizeIterator<Item = (CsrNonCanonical<i32>, usize, usize)>>),
-    FragmentPaired(Box<dyn Sync + ExactSizeIterator<Item = (CsrNonCanonical<u32>, usize, usize)>>),
+    FragmentSingle(Box<dyn Sync + ExactSizeIterator<Item = Result<(CsrNonCanonical<i32>, usize, usize)>>>),
+    FragmentPaired(Box<dyn Sync + ExactSizeIterator<Item = Result<(CsrNonCanonical<u32>, usize, usize)>>>),
 }
 
 /// Helper function to convert single-end fragment data to raw fragments.
 fn single_to_fragments(
     index: GenomeBaseIndex,
     exclude_chroms: HashSet<String>,
-    data_iter: impl ExactSizeIterator<Item = (CsrNonCanonical<i32>, usize, usize)>,
-) -> impl ExactSizeIterator<Item = (Vec<Vec<Fragment>>, usize, usize)> {
-    data_iter.map(move |(mat, a, b)| {
+    data_iter: impl ExactSizeIterator<Item = Result<(CsrNonCanonical<i32>, usize, usize)>>,
+) -> impl ExactSizeIterator<Item = Result<(Vec<Vec<Fragment>>, usize, usize)>> {
+    data_iter.map(move |r| {
+        let (mat, a, b) = r?;
         let row_offsets = mat.row_offsets();
         let col_indices = mat.col_indices();
         let values = mat.values();
@@ -75,7 +77,7 @@ fn single_to_fragments(
                     .collect()
             })
             .collect();
-        (beds, a, b)
+        Ok((beds, a, b))
     })
 }
 
@@ -85,9 +87,10 @@ fn pair_to_fragments(
     exclude_chroms: HashSet<String>,
     min_fragment_size: Option<u64>,
     max_fragment_size: Option<u64>,
-    data_iter: impl ExactSizeIterator<Item = (CsrNonCanonical<u32>, usize, usize)>,
-) -> impl ExactSizeIterator<Item = (Vec<Vec<Fragment>>, usize, usize)> {
-    data_iter.map(move |(mat, a, b)| {
+    data_iter: impl ExactSizeIterator<Item = Result<(CsrNonCanonical<u32>, usize, usize)>>,
+) -> impl ExactSizeIterator<Item = Result<(Vec<Vec<Fragment>>, usize, usize)>> {
+    data_iter.map(move |r| {
+        let (mat, a, b) = r?;
         let row_offsets = mat.row_offsets();
         let col_indices = mat.col_indices();
         let values = mat.values();
@@ -119,7 +122,7 @@ fn pair_to_fragments(
                     .collect()
             })
             .collect();
-        (beds, a, b)
+        Ok((beds, a, b))
     })
 }
 
@@ -215,7 +218,7 @@ impl FragmentData {
     /// Return an iterator of raw fragments.
     pub fn into_fragments(
         self,
-    ) -> Box<dyn ExactSizeIterator<Item = (Vec<Vec<Fragment>>, usize, usize)>> {
+    ) -> Box<dyn ExactSizeIterator<Item = Result<(Vec<Vec<Fragment>>, usize, usize)>>> {
         match self.data_iter {
             CompressedFragmentIter::FragmentSingle(iter) => {
                 Box::new(single_to_fragments(self.index, self.exclude_chroms, iter))
@@ -236,12 +239,13 @@ impl FragmentData {
     pub fn into_fragment_groups<F, K>(
         self,
         key: F,
-    ) -> impl ExactSizeIterator<Item = HashMap<K, Vec<(usize, Fragment)>>>
+    ) -> impl ExactSizeIterator<Item = Result<HashMap<K, Vec<(usize, Fragment)>>>>
     where
         F: Fn(usize) -> K,
         K: Eq + PartialEq + std::hash::Hash,
     {
-        self.into_fragments().map(move |(vals, start, _)| {
+        self.into_fragments().map(move |r| {
+            let (vals, start, _) = r?;
             let mut ordered = HashMap::new();
             vals.into_iter().enumerate().for_each(|(i, xs)| {
                 let idx = start + i;
@@ -250,19 +254,20 @@ impl FragmentData {
                     .or_insert_with(Vec::new)
                     .extend(xs.into_iter().map(|x| (idx, x)));
             });
-            ordered
+            Ok(ordered)
         })
     }
 
     /// Output the raw coverage matrix.
     pub fn into_array_iter(
         self,
-    ) -> Box<dyn ExactSizeIterator<Item = (CsrMatrix<u32>, usize, usize)>> {
+    ) -> Box<dyn ExactSizeIterator<Item = Result<(CsrMatrix<u32>, usize, usize)>>> {
         let index = self.get_gindex();
         let ori_index = self.index;
         match self.data_iter {
             CompressedFragmentIter::FragmentPaired(mat_iter) => {
-                Box::new(mat_iter.map(move |(mat, i, j)| {
+                Box::new(mat_iter.map(move |r| {
+                    let (mat, i, j) = r?;
                     let new_mat = gen_mat_pair::<u32>(
                         &ori_index,
                         &index,
@@ -272,14 +277,15 @@ impl FragmentData {
                         self.counting_strategy,
                         mat,
                     );
-                    (new_mat, i, j)
+                    Ok((new_mat, i, j))
                 }))
             }
             CompressedFragmentIter::FragmentSingle(mat_iter) => {
-                Box::new(mat_iter.map(move |(mat, i, j)| {
+                Box::new(mat_iter.map(move |r| {
+                    let (mat, i, j) = r?;
                     let new_mat =
                         gen_mat_single::<u32>(&ori_index, &index, &self.exclude_chroms, mat);
-                    (new_mat, i, j)
+                    Ok((new_mat, i, j))
                 }))
             }
         }
@@ -289,13 +295,14 @@ impl FragmentData {
     pub fn into_aggregated_array_iter<C>(
         self,
         counter: C,
-    ) -> impl ExactSizeIterator<Item = (CsrMatrix<u32>, usize, usize)>
+    ) -> impl ExactSizeIterator<Item = Result<(CsrMatrix<u32>, usize, usize)>>
     where
         C: FeatureCounter<Value = u32> + Clone + Sync,
     {
         let n_col = counter.num_features();
         let strategy = self.counting_strategy;
-        self.into_fragments().map(move |(data, i, j)| {
+        self.into_fragments().map(move |r| {
+            let (data, i, j) = r?;
             let vec = data
                 .into_par_iter()
                 .map(|beds| {
@@ -306,11 +313,7 @@ impl FragmentData {
                     coverage.get_values()
                 })
                 .collect::<Vec<_>>();
-            (
-                csr_from_rows(vec, n_col),
-                i,
-                j,
-            )
+            Ok((csr_from_rows(vec, n_col), i, j))
         })
     }
 }
@@ -588,7 +591,7 @@ pub struct BaseData<I> {
 
 impl<I> BaseData<I>
 where
-    I: ExactSizeIterator<Item = (DynIndSparseMatrix, usize, usize)>,
+    I: ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>>,
 {
     pub fn new(chrom_sizes: ChromSizes, data_iter: I) -> Self {
         Self {
@@ -620,7 +623,7 @@ where
     }
 
     /// Return an iterator of raw values.
-    pub fn into_values(self) -> impl ExactSizeIterator<Item = (Vec<Vec<BaseValue>>, usize, usize)> {
+    pub fn into_values(self) -> impl ExactSizeIterator<Item = Result<(Vec<Vec<BaseValue>>, usize, usize)>> {
         fn helper<'a, T>(
             mat: CsrMatrix<T>,
             exclude_chroms: &'a HashSet<String>,
@@ -656,21 +659,22 @@ where
 
         let exclude_chroms = self.exclude_chroms;
         let index = self.index;
-        self.data_iter.map(move |(mat, a, b)| {
+        self.data_iter.map(move |r| {
+            let (mat, a, b) = r?;
             let values = match mat.data_type() {
                 DataType::CsrMatrix { dtype: ScalarType::I32, .. } => helper(
-                    to_csr::<i32>(mat).unwrap(),
+                    to_csr::<i32>(mat)?,
                     &exclude_chroms,
                     &index,
                 ),
                 DataType::CsrMatrix { dtype: ScalarType::F32, .. } => helper(
-                    to_csr::<f32>(mat).unwrap(),
+                    to_csr::<f32>(mat)?,
                     &exclude_chroms,
                     &index,
                 ),
-                _ => panic!("Unsupported data type"),
+                ty => bail!("Unsupported data type: {ty:?}"),
             };
-            (values, a, b)
+            Ok((values, a, b))
         })
     }
 
@@ -680,7 +684,7 @@ where
         self,
         val_ty: ValueType,
         summary_ty: SummaryType,
-    ) -> impl ExactSizeIterator<Item = (ArrayData, usize, usize)> {
+    ) -> impl ExactSizeIterator<Item = Result<(ArrayData, usize, usize)>> {
         fn helper<'a, T>(
             mat: CsrMatrix<T>,
             val_ty: ValueType,
@@ -730,10 +734,11 @@ where
         let index = self.get_gindex();
         let ori_index = self.index;
 
-        self.data_iter.map(move |(mat, i, j)| {
+        self.data_iter.map(move |r| {
+            let (mat, i, j) = r?;
             let new_mat = match mat.data_type() {
                 DataType::CsrMatrix { dtype: ScalarType::I32, .. } => helper(
-                    to_csr::<i32>(mat).unwrap(),
+                    to_csr::<i32>(mat)?,
                     val_ty,
                     summary_ty,
                     &self.exclude_chroms,
@@ -741,16 +746,16 @@ where
                     &index,
                 ),
                 DataType::CsrMatrix { dtype: ScalarType::F32, .. } => helper(
-                    to_csr::<f32>(mat).unwrap(),
+                    to_csr::<f32>(mat)?,
                     val_ty,
                     summary_ty,
                     &self.exclude_chroms,
                     &ori_index,
                     &index,
                 ),
-                _ => panic!("Unsupported data type"),
+                ty => bail!("Unsupported data type: {ty:?}"),
             };
-            (new_mat.into(), i, j)
+            Ok((new_mat.into(), i, j))
         })
     }
 
@@ -761,7 +766,7 @@ where
         counter: C,
         val_ty: ValueType,
         summary_ty: SummaryType,
-    ) -> impl ExactSizeIterator<Item = (ArrayData, usize, usize)>
+    ) -> impl ExactSizeIterator<Item = Result<(ArrayData, usize, usize)>>
     where
         C: FeatureCounter<Value = f32> + Clone + Sync,
     {
@@ -805,10 +810,11 @@ where
         }
 
         let n_col = counter.num_features();
-        self.data_iter.map(move |(data, i, j)| {
+        self.data_iter.map(move |r| {
+            let (data, i, j) = r?;
             let vec = match data.data_type() {
                 DataType::CsrMatrix { dtype: ScalarType::I32, .. } => helper(
-                    to_csr::<i32>(data).unwrap(),
+                    to_csr::<i32>(data)?,
                     counter.clone(),
                     val_ty,
                     summary_ty,
@@ -816,21 +822,17 @@ where
                     &self.index,
                 ),
                 DataType::CsrMatrix { dtype: ScalarType::F32, .. } => helper(
-                    to_csr::<f32>(data).unwrap(),
+                    to_csr::<f32>(data)?,
                     counter.clone(),
                     val_ty,
                     summary_ty,
                     &self.exclude_chroms,
                     &self.index,
                 ),
-                _ => panic!("Unsupported data type"),
+                ty => bail!("Unsupported data type: {ty:?}"),
             };
 
-            (
-                csr_from_rows(vec, n_col).into(),
-                i,
-                j,
-            )
+            Ok((csr_from_rows(vec, n_col).into(), i, j))
         })
     }
 }
@@ -851,13 +853,13 @@ pub struct ChromValueIter<I> {
 
 impl<'a, I> ChromValueIter<I>
 where
-    I: ExactSizeIterator<Item = (DynIndSparseMatrix, usize, usize)> + 'a,
+    I: ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>> + 'a,
 {
     /// Aggregate the values in the iterator by the given `FeatureCounter`.
     pub fn aggregate_by<C, T>(
         self,
         mut counter: C,
-    ) -> impl ExactSizeIterator<Item = (CsrMatrix<T>, usize, usize)>
+    ) -> impl ExactSizeIterator<Item = Result<(CsrMatrix<T>, usize, usize)>>
     where
         C: FeatureCounter<Value = T> + Clone + Sync,
         T: Copy + Sync + Send + num::ToPrimitive,
@@ -865,8 +867,9 @@ where
     {
         let n_col = counter.num_features();
         counter.reset();
-        self.iter.map(move |(mat, i, j)| {
-            let mat: CsrMatrix<T> = to_csr(mat).unwrap();
+        self.iter.map(move |r| {
+            let (mat, i, j) = r?;
+            let mat: CsrMatrix<T> = to_csr(mat)?;
             let n = j - i;
             let vec = (0..n)
                 .into_par_iter()
@@ -880,24 +883,21 @@ where
                     coverage.get_values()
                 })
                 .collect::<Vec<_>>();
-            (
-                csr_from_rows(vec, n_col),
-                i,
-                j,
-            )
+            Ok((csr_from_rows(vec, n_col), i, j))
         })
     }
 }
 
 impl<I, T> Iterator for ChromValueIter<I>
 where
-    I: Iterator<Item = (CsrMatrix<T>, usize, usize)>,
+    I: Iterator<Item = Result<(CsrMatrix<T>, usize, usize)>>,
     T: Copy,
 {
-    type Item = (Vec<ChromValues<T>>, usize, usize);
+    type Item = Result<(Vec<ChromValues<T>>, usize, usize)>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        self.iter.next().map(|(x, start, end)| {
+        self.iter.next().map(|r| {
+            let (x, start, end) = r?;
             let values = x
                 .outer_iterator()
                 .map(|row| {
@@ -906,14 +906,14 @@ where
                         .collect()
                 })
                 .collect();
-            (values, start, end)
+            Ok((values, start, end))
         })
     }
 }
 
 impl<I, T> ExactSizeIterator for ChromValueIter<I>
 where
-    I: Iterator<Item = (CsrMatrix<T>, usize, usize)>,
+    I: Iterator<Item = Result<(CsrMatrix<T>, usize, usize)>>,
     T: Copy,
 {
     fn len(&self) -> usize {

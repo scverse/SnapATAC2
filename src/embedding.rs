@@ -33,10 +33,10 @@ pub(crate) fn spectral_embedding<'py>(
 ) -> Result<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray2<f64>>)> {
     macro_rules! run {
         ($data:expr) => {{
-            let slice = pyanndata::data::to_select_elem(selected_features, $data.n_vars())?;
+            let slice = pyanndata::data::to_select_elem(selected_features, $data.n_vars()?)?;
             let mut mat: CsrMatrix<f64> = to_csr(
                 $data
-                    .x()
+                    .x()?
                     .slice_axis::<DynIndSparseMatrix, _>(1, slice)?
                     .unwrap(),
                 )?;
@@ -138,10 +138,10 @@ pub(crate) fn spectral_embedding_nystrom<'py>(
         ($data:expr) => {{
             // Get feature indices
             let selected_features =
-                pyanndata::data::to_select_elem(selected_features, $data.n_vars())?;
+                pyanndata::data::to_select_elem(selected_features, $data.n_vars()?)?;
 
             // Get sample indices
-            let n_obs = $data.n_obs();
+            let n_obs = $data.n_obs()?;
             let mut rng = rand::rngs::StdRng::seed_from_u64(2023);
             let idx = if weighted_by_degree {
                 todo!()
@@ -165,11 +165,13 @@ pub(crate) fn spectral_embedding_nystrom<'py>(
             let (seed_mat, idf): (CsrMatrix<f64>, Vec<f64>) = get_submatrix_and_idf(
                 PrefetchIterator::new(
                     $data
-                        .x()
-                        .iter::<DynIndSparseMatrix>(chunk_size * num_threads)
-                        .map(move |(x, i, j)| {
-                            let mat: CsrMatrix<f64> = to_csr(x).unwrap();
-                            (mat.select_axis(1, &feat), i, j)
+                        .x()?
+                        .chunks::<DynIndSparseMatrix>(chunk_size * num_threads)?
+                        .expect("X is empty")
+                        .map(move |chunk| {
+                            let (x, i, j) = chunk?;
+                            let mat: CsrMatrix<f64> = to_csr(x)?;
+                            anyhow::Ok((mat.select_axis(1, &feat)?, i, j))
                         })
                         .progress_with_style(style.clone())
                         .with_finish(indicatif::ProgressFinish::Abandon),
@@ -187,10 +189,12 @@ pub(crate) fn spectral_embedding_nystrom<'py>(
             info!("Apply Nystrom to out-of-sample data...");
             let data_iter = PrefetchIterator::new(
                 $data
-                    .x()
-                    .iter(chunk_size * num_threads)
-                    .map(move |x: (DynIndSparseMatrix, _, _)| {
-                        let mat: CsrMatrix<f64> = to_csr(x.0).unwrap();
+                    .x()?
+                    .chunks(chunk_size * num_threads)?
+                    .expect("X is empty")
+                    .map(move |r| {
+                        let (x, _, _): (DynIndSparseMatrix, _, _) = r?;
+                        let mat: CsrMatrix<f64> = to_csr(x)?;
                         mat.select_axis(1, &selected_features)
                     })
                     .progress_with_style(style)
@@ -198,13 +202,14 @@ pub(crate) fn spectral_embedding_nystrom<'py>(
                 1,
             );
             let results: Vec<f64> = data_iter
-                .flat_map(|mat| {
+                .map_ok(|mat| {
                     nystrom
                         .par_transform(mat, n_obs, num_threads)
                         .into_iter()
-                        .flat_map(|x| x.into_iter())
+                        .flatten()
                 })
-                .collect();
+                .flatten_ok()
+                .try_collect()?;
 
             anyhow::Ok((
                 nystrom.evals,
@@ -340,7 +345,7 @@ fn get_submatrix_and_idf<I>(
     row_indices: HashSet<usize>,
 ) -> Result<(CsrMatrix<f64>, Vec<f64>)>
 where
-    I: IntoIterator<Item = (CsrMatrix<f64>, usize, usize)>,
+    I: IntoIterator<Item = Result<(CsrMatrix<f64>, usize, usize)>>,
 {
     let mut idf: Option<Vec<f64>> = None;
     let mut n = 0.0;
@@ -357,7 +362,8 @@ where
     };
 
     let mat = {
-        let results = mat_iter.into_iter().map(|(m, i, j)| {
+        let results = mat_iter.into_iter().map(|r| {
+            let (m, i, j) = r?;
             update_idf(&m);
             let row_idx = (i..j)
                 .filter(|x| row_indices.contains(x))
@@ -365,7 +371,7 @@ where
                 .collect::<Vec<_>>();
             m.select_axis(0, SelectInfoElem::from(row_idx))
         });
-        Stackable::vstack(results)?
+        itertools::process_results(results, |iter| Stackable::vstack(iter))??
     };
 
     let idf = idf.unwrap_or_default();
@@ -434,17 +440,17 @@ pub(crate) fn multi_spectral_embedding<'py>(
     random_state: i64,
 ) -> Result<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray2<f64>>)> {
     info!("Compute normalized views...");
-    let mats = anndata
+    let mats: Vec<_> = anndata
         .into_iter()
         .zip(selected_features.into_iter())
         .map(|(a, s)| {
             macro_rules! get_mat {
                 ($data:expr) => {{
-                    let slice = pyanndata::data::to_select_elem(&s, $data.n_vars())
+                    let slice = pyanndata::data::to_select_elem(&s, $data.n_vars()?)
                         .expect("Invalid feature selection");
                     let mut mat: CsrMatrix<f64> = to_csr(
                         $data
-                            .x()
+                            .x()?
                             .slice_axis::<DynIndSparseMatrix, _>(1, slice)
                             .unwrap()
                             .expect("X is None"),
@@ -457,14 +463,14 @@ pub(crate) fn multi_spectral_embedding<'py>(
                     let norm = if mat.rows() <= 2000 {
                         frobenius_norm(&mat)
                     } else {
-                        frobenius_norm(&sample_csr(&mat, 2000))
+                        frobenius_norm(&sample_csr(&mat, 2000)?)
                     };
                     anyhow::Ok((norm, mat))
                 }};
             }
-            crate::with_anndata!(&a, get_mat).unwrap()
+            crate::with_anndata!(&a, get_mat)
         })
-        .collect::<Vec<_>>();
+        .try_collect()?;
     let ws = mats
         .iter()
         .map(|x| x.0)
@@ -512,7 +518,7 @@ fn frobenius_norm(x: &CsrMatrix<f64>) -> f64 {
     (sum - x.rows() as f64).sqrt()
 }
 
-fn sample_csr(mat: &CsrMatrix<f64>, n: usize) -> CsrMatrix<f64> {
+fn sample_csr(mat: &CsrMatrix<f64>, n: usize) -> Result<CsrMatrix<f64>> {
     let mut rng = rand::rngs::StdRng::seed_from_u64(2023);
     let idx = rand::seq::index::sample(&mut rng, mat.rows(), n).into_vec();
     mat.select_axis(0, SelectInfoElem::from(idx))
