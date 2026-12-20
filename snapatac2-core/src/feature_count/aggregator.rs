@@ -1,6 +1,6 @@
-use crate::utils::{to_csr, CsrMatrix};
-use anndata::{data::ArrayConvert, AnnDataOp, ArrayData, ArrayElemOp};
-use anyhow::{ensure, Context as _, Result};
+use crate::utils::{CsrMatrix, to_csr};
+use anndata::{AnnDataOp, ArrayData, ArrayElemOp, data::ArrayConvert};
+use anyhow::{Context as _, Result, ensure};
 use indexmap::IndexSet;
 use ndarray::Array2;
 

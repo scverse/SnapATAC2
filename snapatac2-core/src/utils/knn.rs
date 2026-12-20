@@ -1,4 +1,4 @@
-use super::{csr_from_rows, CsrMatrix};
+use super::{CsrMatrix, csr_from_rows};
 use hora::core::ann_index::ANNIndex;
 use kdtree::distance::squared_euclidean;
 use kdtree::kdtree::KdTree;

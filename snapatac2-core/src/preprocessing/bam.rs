@@ -1,13 +1,13 @@
 mod flagstat;
 mod header;
 mod mark_duplicates;
-pub use flagstat::{filter_bam, BamQC, FlagStat};
-pub use mark_duplicates::{group_bam_by_barcode, BarcodeLocation};
+pub use flagstat::{BamQC, FlagStat, filter_bam};
+pub use mark_duplicates::{BarcodeLocation, group_bam_by_barcode};
 
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 use bed_utils::bed::BEDLike;
 use bstr::BString;
-use indicatif::{style::ProgressStyle, ProgressBar, ProgressDrawTarget, ProgressIterator};
+use indicatif::{ProgressBar, ProgressDrawTarget, ProgressIterator, style::ProgressStyle};
 use log::warn;
 use noodles::{bam, sam::alignment::record::data::field::Tag};
 use regex::Regex;
@@ -18,7 +18,7 @@ use std::{
 };
 
 use crate::preprocessing::Fragment;
-use crate::utils::{open_file_for_write, Compression};
+use crate::utils::{Compression, open_file_for_write};
 
 #[derive(Debug, Clone, Default)]
 pub struct FragmentQC {

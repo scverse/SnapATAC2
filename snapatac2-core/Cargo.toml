@@ -1,12 +1,11 @@
 [package]
 name = "snapatac2-core"
 version = "2.1.0"
-edition = "2021"
+edition = "2024"
 authors = ["Kai Zhang <zhangkai33@westlake.edu.cn>"]
 description = "Rust APIs"
 license = "MIT"
 repository = "https://github.com/"
-homepage = "https://github.com/"
 keywords = ["single-cell", "biology"]
 
 [dependencies]

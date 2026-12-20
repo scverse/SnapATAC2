@@ -2,8 +2,8 @@ use bstr::BString;
 use byteorder::{LittleEndian, ReadBytesExt};
 use noodles::sam;
 use noodles::sam::header::{
-    record::value::{map::ReferenceSequence, Map},
     ReferenceSequences,
+    record::value::{Map, map::ReferenceSequence},
 };
 use std::{
     io::{self, BufRead, BufReader, Read},

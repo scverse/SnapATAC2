@@ -1,11 +1,11 @@
 use anyhow::bail;
-use bed_utils::bed::map::GIntervalIndexSet;
 use bed_utils::bed::BEDLike;
+use bed_utils::bed::map::GIntervalIndexSet;
 use indexmap::map::IndexMap;
 use itertools::Itertools;
 use num::{
-    traits::{NumAssignOps, NumCast, ToPrimitive},
     Num,
+    traits::{NumAssignOps, NumCast, ToPrimitive},
 };
 use std::{collections::BTreeMap, fmt::Debug};
 

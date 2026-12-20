@@ -6,10 +6,10 @@ mod matrix;
 use std::str::FromStr;
 
 use anndata::{
-    data::DynIndSparseMatrix, AnnData, AnnDataOp, AnnDataSet, ArrayElemOp, AxisArraysOp, Backend,
-    ElemCollectionOp,
+    AnnData, AnnDataOp, AnnDataSet, ArrayElemOp, AxisArraysOp, Backend, ElemCollectionOp,
+    data::DynIndSparseMatrix,
 };
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use bed_utils::bed::GenomicRange;
 pub use counter::{CountingStrategy, FeatureCounter};
 pub use data_iter::{

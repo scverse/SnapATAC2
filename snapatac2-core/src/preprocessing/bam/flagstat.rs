@@ -2,7 +2,7 @@ use anyhow::{Context, Result};
 use itertools::Itertools;
 use noodles::{
     bam::Record,
-    sam::alignment::record::{cigar::op::Kind, Cigar, Flags},
+    sam::alignment::record::{Cigar, Flags, cigar::op::Kind},
 };
 use rkyv::{Archive, Deserialize as RkyvDeserialize, Serialize as RkyvSerialize};
 use std::collections::{HashMap, HashSet};

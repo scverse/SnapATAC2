@@ -18,11 +18,11 @@
 //!
 //! The module aims to provide a comprehensive, efficient, and flexible way to handle and manipulate
 //! genomic feature counts in Rust.
-use anyhow::{bail, Context, Result};
-use bed_utils::bed::map::GIntervalIndexSet;
+use anyhow::{Context, Result, bail};
 use bed_utils::bed::GenomicRange;
-use indexmap::map::IndexMap;
+use bed_utils::bed::map::GIntervalIndexSet;
 use indexmap::IndexSet;
+use indexmap::map::IndexMap;
 use noodles::gff::feature::record::Strand;
 use noodles::{core::Position, gff, gtf};
 use polars::frame::DataFrame;

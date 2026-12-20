@@ -2,11 +2,11 @@ use crate::feature_count::{CountingStrategy, FeatureCounter};
 use crate::genome::{ChromSizes, GenomeBaseIndex};
 use crate::preprocessing::{Fragment, PairRead, SingleRead, SummaryType};
 
-use crate::utils::{csr_from_rows, to_csr, CsrMatrix};
+use crate::utils::{CsrMatrix, csr_from_rows, to_csr};
+use anndata::ArrayData;
 use anndata::backend::{DataType, ScalarType};
 use anndata::data::{ArrayConvert, CsrNonCanonical, DynArray, DynIndSparseMatrix, Element};
-use anndata::ArrayData;
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 use bed_utils::bed::{BEDLike, BedGraph, GenomicRange, Strand};
 use ndarray::Array1;
 use num::rational::Ratio;

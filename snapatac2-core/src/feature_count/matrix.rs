@@ -1,13 +1,13 @@
-use super::counter::{CountingStrategy, FeatureCounter, GeneCount, RegionCounter, TranscriptCount};
 use super::ValueType;
+use super::counter::{CountingStrategy, FeatureCounter, GeneCount, RegionCounter, TranscriptCount};
 use crate::feature_count::SnapData;
 use crate::genome::{Promoters, Transcript};
 use crate::preprocessing::SummaryType;
 
 use anndata::ArrayElemOp;
-use anndata::{data::DataFrameIndex, AnnDataOp, ArrayData};
-use anyhow::{bail, Result};
-use bed_utils::bed::{map::GIntervalIndexSet, BEDLike};
+use anndata::{AnnDataOp, ArrayData, data::DataFrameIndex};
+use anyhow::{Result, bail};
+use bed_utils::bed::{BEDLike, map::GIntervalIndexSet};
 use indicatif::{ProgressIterator, ProgressStyle};
 use itertools::process_results;
 use polars::prelude::{Column, DataFrame};

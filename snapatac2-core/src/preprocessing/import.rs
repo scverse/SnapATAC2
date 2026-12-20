@@ -1,17 +1,17 @@
-use crate::feature_count::{BaseValue, ContactData, BASE_VALUE, FRAGMENT_PAIRED, FRAGMENT_SINGLE};
+use crate::feature_count::{BASE_VALUE, BaseValue, ContactData, FRAGMENT_PAIRED, FRAGMENT_SINGLE};
 use crate::genome::{ChromSizes, GenomeBaseIndex};
 use crate::preprocessing::qc::{Contact, Fragment, FragmentQC, FragmentQCBuilder};
-use crate::utils::{csr_from_rows, CsrMatrix};
+use crate::utils::{CsrMatrix, csr_from_rows};
 
 use super::qc::BaseValueQC;
 use anndata::{
-    data::array::utils::{from_csr_data, to_csr_data},
     AnnDataOp, ArrayData, AxisArraysOp, ElemCollectionOp,
+    data::array::utils::{from_csr_data, to_csr_data},
 };
 use anyhow::Result;
-use bed_utils::bed::{map::GIntervalIndexSet, BEDLike, Strand};
+use bed_utils::bed::{BEDLike, Strand, map::GIntervalIndexSet};
 use indexmap::IndexSet;
-use indicatif::{style::ProgressStyle, ProgressBar, ProgressDrawTarget, ProgressIterator};
+use indicatif::{ProgressBar, ProgressDrawTarget, ProgressIterator, style::ProgressStyle};
 use itertools::Itertools;
 use log::warn;
 use polars::prelude::{Column, DataFrame, Series};

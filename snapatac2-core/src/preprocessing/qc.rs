@@ -1,10 +1,10 @@
-use anyhow::{bail, Result};
-use bed_utils::bed::{map::GIntervalMap, BEDLike, GenomicRange, ParseError, Strand};
+use anyhow::{Result, bail};
+use bed_utils::bed::{BEDLike, GenomicRange, ParseError, Strand, map::GIntervalMap};
 use itertools::Itertools;
 use ndarray::Array2;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use rkyv::{Archive, Deserialize as RkyvDeserialize, Serialize as RkyvSerialize};
-use smallvec::{smallvec, SmallVec};
+use smallvec::{SmallVec, smallvec};
 use std::{
     collections::{HashMap, HashSet},
     io::{BufRead, BufReader, Read},

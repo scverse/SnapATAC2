@@ -6,11 +6,11 @@ use anndata::{
     AnnDataOp, ArrayData, ArrayElemOp, Backend, Selectable,
 };
 use anndata_hdf5::H5;
+use anyhow::Context as _;
 use anyhow::Result;
 use indicatif::{ProgressIterator, ProgressStyle};
 use itertools::Itertools;
 use log::info;
-use anyhow::Context as _;
 use ndarray::{Array1, Array2, Axis};
 use numpy::{array::PyArrayMethods, PyArray1, PyArray2, PyReadonlyArray1, PyReadonlyArray2};
 use pyanndata::data::PyArrayData;

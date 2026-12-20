@@ -18,7 +18,7 @@
 // if it's a PCR duplicate, it will be guaranteed to be the same at that end
 // but not at the 3' end.
 
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{Context, Result, anyhow, bail};
 use bed_utils::bed::{BEDLike, Strand};
 use bed_utils::extsort::ExternalSorterBuilder;
 use itertools::Itertools;
@@ -26,8 +26,8 @@ use log::warn;
 use noodles::{
     bam::Record,
     sam::{
-        alignment::record::data::field::{Tag, Value},
         Header,
+        alignment::record::data::field::{Tag, Value},
     },
 };
 use rayon::prelude::ParallelSliceMut;
@@ -168,11 +168,7 @@ impl FingerPrint {
             other.unclipped_start
         };
         let this_is_leftmost = if this_ref == other_ref {
-            if this_coord_5p < other_coord_5p {
-                true
-            } else {
-                false
-            }
+            this_coord_5p < other_coord_5p
         } else {
             this_ref < other_ref
         };
@@ -379,39 +375,38 @@ where
     let mut result = HashMap::new();
     sorted_reads
         .into_iter()
-        .fold(None, |state: Option<AlignmentInfo>, cur_rec| match state {
-            Some(prev_rec) => {
-                if prev_rec.name == cur_rec.name {
-                    let (read1, read2) = if prev_rec.flags().is_first_segment() {
-                        (prev_rec, cur_rec)
-                    } else {
-                        (cur_rec, prev_rec)
-                    };
-                    let score1 = read1.sum_of_qual_scores;
-                    let score2 = read2.sum_of_qual_scores;
-                    let key = FingerPrint::from_paired_reads(&read1, &read2);
-                    match result.get_mut(&key) {
-                        None => {
-                            result.insert(key, (read1, score1, read2, score2, 1));
+        .fold(None, |state: Option<AlignmentInfo>, cur_rec| {
+            if let Some(prev_rec) = state
+                && prev_rec.name == cur_rec.name
+            {
+                let (read1, read2) = if prev_rec.flags().is_first_segment() {
+                    (prev_rec, cur_rec)
+                } else {
+                    (cur_rec, prev_rec)
+                };
+                let score1 = read1.sum_of_qual_scores;
+                let score2 = read2.sum_of_qual_scores;
+                let key = FingerPrint::from_paired_reads(&read1, &read2);
+                match result.get_mut(&key) {
+                    None => {
+                        result.insert(key, (read1, score1, read2, score2, 1));
+                    }
+                    Some(val) => {
+                        val.4 = val.4 + 1;
+                        if val.1 < score1 {
+                            val.0 = read1;
+                            val.1 = score1;
                         }
-                        Some(val) => {
-                            val.4 = val.4 + 1;
-                            if val.1 < score1 {
-                                val.0 = read1;
-                                val.1 = score1;
-                            }
-                            if val.3 < score2 {
-                                val.2 = read2;
-                                val.3 = score2;
-                            }
+                        if val.3 < score2 {
+                            val.2 = read2;
+                            val.3 = score2;
                         }
                     }
-                    None
-                } else {
-                    Some(cur_rec)
                 }
+                None
+            } else {
+                Some(cur_rec)
             }
-            None => Some(cur_rec),
         });
 
     result.into_values().map(|x| (x.0, x.2, x.4))

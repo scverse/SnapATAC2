@@ -5,15 +5,15 @@ use crate::{
     utils::{self, Compression},
 };
 
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{Context, Result, bail, ensure};
 use bed_utils::bed::MergeBed;
 use bed_utils::extsort::ExternalChunk;
 use bed_utils::{
-    bed::{map::GIntervalMap, BEDLike, BedGraph},
+    bed::{BEDLike, BedGraph, map::GIntervalMap},
     extsort::ExternalSorterBuilder,
 };
 use bigtools::BigWigWrite;
-use indicatif::{style::ProgressStyle, ParallelProgressIterator, ProgressIterator};
+use indicatif::{ParallelProgressIterator, ProgressIterator, style::ProgressStyle};
 use itertools::Itertools;
 use log::info;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
