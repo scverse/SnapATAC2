@@ -1,14 +1,14 @@
 use criterion::{criterion_group, criterion_main, Criterion};
-use snapatac2_core::utils::CsrMatrix;
 use rand::{rngs::StdRng, Rng, SeedableRng};
-use snapatac2_core::embedding::{InverseDocumentFrequency, idf_from_chunks_parallel};
+use snapatac2_core::embedding::{idf_from_chunks_parallel, InverseDocumentFrequency};
+use snapatac2_core::utils::CsrMatrix;
 
 /// Generate a random binary CSR matrix with given shape and density
 fn random_csr_matrix(rows: usize, cols: usize, density: f64, rng: &mut StdRng) -> CsrMatrix<f64> {
     let mut indptr = Vec::with_capacity(rows + 1);
     let mut indices = Vec::new();
     let mut data = Vec::new();
-    
+
     indptr.push(0);
     for _ in 0..rows {
         let mut row_indices = Vec::new();
@@ -21,7 +21,7 @@ fn random_csr_matrix(rows: usize, cols: usize, density: f64, rng: &mut StdRng) -
         data.extend(std::iter::repeat(1.0).take(row_indices.len()));
         indptr.push(indices.len() as u64);
     }
-    
+
     CsrMatrix::new((rows, cols), indptr, indices, data)
 }
 
@@ -30,7 +30,7 @@ fn uniform_csr_matrix(rows: usize, cols: usize) -> CsrMatrix<f64> {
     let mut indptr = Vec::with_capacity(rows + 1);
     let mut indices = Vec::new();
     let mut data = Vec::new();
-    
+
     indptr.push(0);
     for _ in 0..rows {
         // Each row has all columns filled
@@ -38,7 +38,7 @@ fn uniform_csr_matrix(rows: usize, cols: usize) -> CsrMatrix<f64> {
         data.extend(std::iter::repeat(1.0).take(cols));
         indptr.push(indices.len() as u64);
     }
-    
+
     CsrMatrix::new((rows, cols), indptr, indices, data)
 }
 
@@ -47,15 +47,15 @@ fn sparse_csr_matrix(rows: usize, cols: usize) -> CsrMatrix<f64> {
     let mut indptr = Vec::with_capacity(rows + 1);
     let mut indices = Vec::new();
     let mut data = Vec::new();
-    
+
     indptr.push(0);
     for _ in 0..rows {
         // Only fill first half of columns
         indices.extend(0..(cols / 2) as u64);
-        data.extend(std::iter::repeat(1.0).take(cols/2));
+        data.extend(std::iter::repeat(1.0).take(cols / 2));
         indptr.push(indices.len() as u64);
     }
-    
+
     CsrMatrix::new((rows, cols), indptr, indices, data)
 }
 
@@ -68,17 +68,16 @@ fn bench_idf(c: &mut Criterion) {
     for n in [1000usize, 3000, 10000].into_iter() {
         let csr = random_csr_matrix(n, n, 0.5, rng);
 
-        group.bench_with_input(format!("Noraml ({} x {})", n, n), &csr, |b, csr|
+        group.bench_with_input(format!("Noraml ({} x {})", n, n), &csr, |b, csr| {
             b.iter(|| std::iter::once(csr.clone()).idf())
-        );
+        });
 
-        group.bench_with_input(format!("Parallel ({} x {})", n, n), &csr, |b, csr|
+        group.bench_with_input(format!("Parallel ({} x {})", n, n), &csr, |b, csr| {
             b.iter(|| idf_from_chunks_parallel(std::iter::once(csr.clone())))
-        );
+        });
     }
     group.finish();
 }
-
 
 criterion_group!(benches, bench_idf);
 criterion_main!(benches);

@@ -30,7 +30,9 @@ impl TryFrom<&str> for CountingStrategy {
             "insertion" => Ok(CountingStrategy::Insertion),
             "fragment" => Ok(CountingStrategy::Fragment),
             "paired-insertion" => Ok(CountingStrategy::PIC),
-            _ => bail!("Counting strategy must be one of 'insertion', 'fragment', or 'paired-insertion'"),
+            _ => bail!(
+                "Counting strategy must be one of 'insertion', 'fragment', or 'paired-insertion'"
+            ),
         }
     }
 }
@@ -153,8 +155,7 @@ impl<V: Num + NumCast + NumAssignOps + Copy> FeatureCounter for RegionCounter<'_
     }
 
     fn get_values_and_counts(&self) -> impl Iterator<Item = (usize, (Self::Value, usize))> {
-        self.values
-            .iter().map(|(k, v)| (*k, (v.0, v.1)))
+        self.values.iter().map(|(k, v)| (*k, (v.0, v.1)))
     }
 }
 

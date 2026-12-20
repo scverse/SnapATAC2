@@ -74,7 +74,10 @@ impl Transcript {
         }
     }
 
-    fn from_record<R: gff::feature::Record + Debug>(record: &R, options: &TranscriptParserOptions) -> Result<Self> {
+    fn from_record<R: gff::feature::Record + Debug>(
+        record: &R,
+        options: &TranscriptParserOptions,
+    ) -> Result<Self> {
         if record.ty() != "transcript" {
             bail!("record is not a transcript");
         }
@@ -85,8 +88,11 @@ impl Transcript {
         let get_attr = |key: &str| -> String {
             attributes
                 .get(key.as_bytes())
-                .expect(&format!("failed to find '{}' in record: {:?}", key, record)).unwrap()
-                .as_string().unwrap().to_string()
+                .expect(&format!("failed to find '{}' in record: {:?}", key, record))
+                .unwrap()
+                .as_string()
+                .unwrap()
+                .to_string()
         };
         let get_attr_maybe = |key: &str| -> Option<String> {
             attributes

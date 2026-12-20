@@ -15,10 +15,7 @@ use numpy::{array::PyArrayMethods, PyArray1, PyArray2, PyReadonlyArray1, PyReado
 use pyanndata::data::PyArrayData;
 use pyo3::{ffi::c_str, prelude::*};
 use rand::SeedableRng;
-use rayon::{
-    iter::IntoParallelIterator,
-    prelude::ParallelIterator,
-};
+use rayon::{iter::IntoParallelIterator, prelude::ParallelIterator};
 use std::{collections::HashSet, ops::Deref};
 
 #[pyfunction]
@@ -39,7 +36,7 @@ pub(crate) fn spectral_embedding<'py>(
                     .x()?
                     .slice_axis::<DynIndSparseMatrix, _>(1, slice)?
                     .unwrap(),
-                )?;
+            )?;
             if let Some(weights) = feature_weights {
                 normalize(&mut mat, &weights);
             } else {
@@ -454,8 +451,8 @@ pub(crate) fn multi_spectral_embedding<'py>(
                             .slice_axis::<DynIndSparseMatrix, _>(1, slice)
                             .unwrap()
                             .expect("X is None"),
-                        )
-                        .unwrap();
+                    )
+                    .unwrap();
                     let feature_weights = idf(&mat);
 
                     // feature weighting and L2 norm normalization.

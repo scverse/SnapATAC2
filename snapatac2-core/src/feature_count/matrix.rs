@@ -65,7 +65,11 @@ where
         }
 
         feature_names = fragments.get_gindex().to_index().into();
-        data_iter = Box::new(fragments.into_array_iter().map(|x| x.map(|x| ArrayData::from(x.0))));
+        data_iter = Box::new(
+            fragments
+                .into_array_iter()
+                .map(|x| x.map(|x| ArrayData::from(x.0))),
+        );
     } else if let Ok(mut values) = adata.get_base_iter(chunk_size) {
         values = values.with_resolution(bin_size);
 

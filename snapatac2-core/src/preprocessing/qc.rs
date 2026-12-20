@@ -1,10 +1,10 @@
-use anyhow::{Result, bail};
-use itertools::Itertools;
+use anyhow::{bail, Result};
 use bed_utils::bed::{map::GIntervalMap, BEDLike, GenomicRange, ParseError, Strand};
+use itertools::Itertools;
 use ndarray::Array2;
-use rkyv::{Archive, Deserialize as RkyvDeserialize, Serialize as RkyvSerialize};
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
-use smallvec::{SmallVec, smallvec};
+use rkyv::{Archive, Deserialize as RkyvDeserialize, Serialize as RkyvSerialize};
+use smallvec::{smallvec, SmallVec};
 use std::{
     collections::{HashMap, HashSet},
     io::{BufRead, BufReader, Read},
@@ -53,7 +53,7 @@ pub trait QualityControl: SnapData {
         let n = self.n_obs()?;
         let mut result: HashMap<String, Vec<f32>> = self
             .read_chrom_sizes()?
-            .into_iter() 
+            .into_iter()
             .map(|(k, _)| (k, vec![0.0; n]))
             .collect();
         if let Ok(fragments) = self.get_fragment_iter(2000) {
@@ -106,15 +106,17 @@ pub trait QualityControl: SnapData {
             .into_fragments()
             .map(|r| {
                 let (list_of_fragments, _, _) = r?;
-                anyhow::Ok(list_of_fragments
-                    .into_par_iter()
-                    .map(|fragments| {
-                        let mut tsse = TSSe::new(promoter);
-                        fragments.into_iter().for_each(|x| tsse.add(&x));
-                        library_tsse.lock().unwrap().add_from(&tsse);
-                        tsse.result().0
-                    })
-                    .collect::<Vec<_>>())
+                anyhow::Ok(
+                    list_of_fragments
+                        .into_par_iter()
+                        .map(|fragments| {
+                            let mut tsse = TSSe::new(promoter);
+                            fragments.into_iter().for_each(|x| tsse.add(&x));
+                            library_tsse.lock().unwrap().add_from(&tsse);
+                            tsse.result().0
+                        })
+                        .collect::<Vec<_>>(),
+                )
             })
             .flatten_ok()
             .collect::<Result<_>>()?;
@@ -210,7 +212,6 @@ pub trait QualityControl: SnapData {
 
 impl<T: SnapData> QualityControl for T {}
 
-
 #[derive(Archive, RkyvSerialize, RkyvDeserialize, Debug, Clone)]
 pub enum Fragment {
     Single(SingleRead),
@@ -272,18 +273,18 @@ impl Fragment {
 
     pub fn to_insertions(&self) -> SmallVec<[GenomicRange; 2]> {
         match self {
-            Fragment::Single(x) => {
-                match x.strand {
-                    Strand::Forward => smallvec![GenomicRange::new(x.chrom.clone(), x.start, x.start + 1)],
-                    Strand::Reverse => smallvec![GenomicRange::new(x.chrom.clone(), x.end - 1, x.end)],
+            Fragment::Single(x) => match x.strand {
+                Strand::Forward => {
+                    smallvec![GenomicRange::new(x.chrom.clone(), x.start, x.start + 1)]
                 }
-            }
+                Strand::Reverse => smallvec![GenomicRange::new(x.chrom.clone(), x.end - 1, x.end)],
+            },
             Fragment::Paired(x) => {
                 smallvec![
                     GenomicRange::new(x.chrom.clone(), x.start, x.start + 1),
                     GenomicRange::new(x.chrom.clone(), x.end - 1, x.end),
                 ]
-            },
+            }
         }
     }
 }
@@ -381,11 +382,7 @@ pub struct PairRead {
 }
 
 impl PairRead {
-    pub fn new(
-        chrom: &str,
-        start: u64,
-        end: u64,
-    ) -> Self {
+    pub fn new(chrom: &str, start: u64, end: u64) -> Self {
         Self {
             chrom: chrom.to_string(),
             start,
@@ -572,9 +569,10 @@ impl std::str::FromStr for SingleRead {
                 lexical::parse(s).map_err(ParseError::InvalidStartPosition)
             }
         })?;
-        let strand = fields.next().ok_or(ParseError::MissingStrand).and_then(|s| {
-            s.parse().map_err(ParseError::InvalidStrand)
-        })?;
+        let strand = fields
+            .next()
+            .ok_or(ParseError::MissingStrand)
+            .and_then(|s| s.parse().map_err(ParseError::InvalidStrand))?;
         Ok(SingleRead {
             chrom,
             start,

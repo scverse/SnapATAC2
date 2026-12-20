@@ -141,7 +141,11 @@ pub fn export_coverage(
 }
 
 #[pyfunction]
-pub fn get_coverage(adata: AnnDataLike, region: &str, groups: Vec<String>) -> Result<HashMap<String, Vec<f64>>> {
+pub fn get_coverage(
+    adata: AnnDataLike,
+    region: &str,
+    groups: Vec<String>,
+) -> Result<HashMap<String, Vec<f64>>> {
     macro_rules! run {
         ($data:expr) => {
             get_coverage_helper($data, region, &groups)
@@ -149,7 +153,7 @@ pub fn get_coverage(adata: AnnDataLike, region: &str, groups: Vec<String>) -> Re
     }
     crate::with_anndata!(&adata, run)
 }
- 
+
 fn get_coverage_helper<A: SnapData>(
     adata: &A,
     region: &str,

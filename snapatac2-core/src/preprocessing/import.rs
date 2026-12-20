@@ -1,7 +1,7 @@
 use crate::feature_count::{BaseValue, ContactData, BASE_VALUE, FRAGMENT_PAIRED, FRAGMENT_SINGLE};
 use crate::genome::{ChromSizes, GenomeBaseIndex};
-use crate::utils::{csr_from_rows, CsrMatrix};
 use crate::preprocessing::qc::{Contact, Fragment, FragmentQC, FragmentQCBuilder};
+use crate::utils::{csr_from_rows, CsrMatrix};
 
 use super::qc::BaseValueQC;
 use anndata::{

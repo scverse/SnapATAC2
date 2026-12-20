@@ -1,11 +1,11 @@
-pub mod similarity;
 pub mod knn;
+pub mod similarity;
 
-use std::path::Path;
+use anyhow::{Context, Result};
 use std::fs::File;
 use std::io::{BufWriter, Write};
+use std::path::Path;
 use std::str::FromStr;
-use anyhow::{Result, Context};
 use std::sync::mpsc::{sync_channel, Receiver};
 use std::thread::JoinHandle;
 
@@ -50,7 +50,12 @@ where
 /// Build a [`CsrMatrix`] from rows of sorted, unique `(column, value)` pairs.
 pub fn csr_from_rows<T>(rows: Vec<Vec<(usize, T)>>, num_cols: usize) -> CsrMatrix<T> {
     let (r, c, indptr, indices, data) = anndata::data::utils::to_csr_data(rows, num_cols);
-    CsMatI::new((r, c), indptr, indices.into_iter().map(|i| i as u64).collect(), data)
+    CsMatI::new(
+        (r, c),
+        indptr,
+        indices.into_iter().map(|i| i as u64).collect(),
+        data,
+    )
 }
 
 pub fn merge_peaks<I>(peaks: I, half_window_size: u64) -> impl Iterator<Item = Vec<NarrowPeak>>
@@ -60,10 +65,15 @@ where
     fn iterative_merge(mut peaks: Vec<NarrowPeak>) -> Vec<NarrowPeak> {
         let mut result = Vec::new();
         while !peaks.is_empty() {
-            let best_peak = peaks.iter()
-                .max_by(|a, b| a.p_value.partial_cmp(&b.p_value).unwrap()).unwrap()
+            let best_peak = peaks
+                .iter()
+                .max_by(|a, b| a.p_value.partial_cmp(&b.p_value).unwrap())
+                .unwrap()
                 .clone();
-            peaks = peaks.into_iter().filter(|x| x.n_overlap(&best_peak) == 0).collect();
+            peaks = peaks
+                .into_iter()
+                .filter(|x| x.n_overlap(&best_peak) == 0)
+                .collect();
             result.push(best_peak);
         }
         result
@@ -78,15 +88,19 @@ where
     });
     ExternalSorterBuilder::new()
         .with_compression(2)
-        .build().unwrap()
-        .sort_by(input, BEDLike::compare).unwrap()
+        .build()
+        .unwrap()
+        .sort_by(input, BEDLike::compare)
+        .unwrap()
         .map(|x| x.unwrap())
         .merge_sorted_bed_with(iterative_merge)
 }
 
 pub fn clip_peak(mut peak: NarrowPeak, chrom_sizes: &crate::genome::ChromSizes) -> NarrowPeak {
     let chr = peak.chrom();
-    let max_len = chrom_sizes.get(chr).expect(&format!("Size missing for chromosome: {}", chr));
+    let max_len = chrom_sizes
+        .get(chr)
+        .expect(&format!("Size missing for chromosome: {}", chr));
     let new_start = peak.start().max(0).min(max_len);
     let new_end = peak.end().min(max_len);
     peak.set_start(new_start);
@@ -119,16 +133,21 @@ pub fn open_file_for_write<P: AsRef<Path>>(
     compression_level: Option<u32>,
 ) -> Result<Box<dyn Write + Send>> {
     let buffer = BufWriter::new(
-        File::create(&filename).with_context(|| format!("cannot create file: {}", filename.as_ref().display()))?
+        File::create(&filename)
+            .with_context(|| format!("cannot create file: {}", filename.as_ref().display()))?,
     );
     let writer: Box<dyn Write + Send> = match compression {
         None => Box::new(buffer),
-        Some(Compression::Gzip) => Box::new(flate2::write::GzEncoder::new(buffer, flate2::Compression::new(compression_level.unwrap_or(6)))),
+        Some(Compression::Gzip) => Box::new(flate2::write::GzEncoder::new(
+            buffer,
+            flate2::Compression::new(compression_level.unwrap_or(6)),
+        )),
         Some(Compression::Zstd) => {
-            let mut zstd = zstd::stream::Encoder::new(buffer, compression_level.unwrap_or(3) as i32)?;
+            let mut zstd =
+                zstd::stream::Encoder::new(buffer, compression_level.unwrap_or(3) as i32)?;
             zstd.multithread(8)?;
             Box::new(zstd.auto_finish())
-        },
+        }
     };
     Ok(writer)
 }
@@ -136,18 +155,23 @@ pub fn open_file_for_write<P: AsRef<Path>>(
 /// Open a file, possibly compressed. Supports gzip and zstd.
 pub fn open_file_for_read<P: AsRef<Path>>(file: P) -> Box<dyn std::io::Read> {
     match detect_compression(file.as_ref()) {
-        Some(Compression::Gzip) => Box::new(flate2::read::MultiGzDecoder::new(File::open(file.as_ref()).unwrap())),
+        Some(Compression::Gzip) => Box::new(flate2::read::MultiGzDecoder::new(
+            File::open(file.as_ref()).unwrap(),
+        )),
         Some(Compression::Zstd) => {
             let r = zstd::stream::read::Decoder::new(File::open(file.as_ref()).unwrap()).unwrap();
             Box::new(r)
-        },
+        }
         None => Box::new(File::open(file.as_ref()).unwrap()),
     }
 }
 
 /// Determine the file compression type. Supports gzip and zstd.
 fn detect_compression<P: AsRef<Path>>(file: P) -> Option<Compression> {
-    if flate2::read::MultiGzDecoder::new(File::open(file.as_ref()).unwrap()).header().is_some() {
+    if flate2::read::MultiGzDecoder::new(File::open(file.as_ref()).unwrap())
+        .header()
+        .is_some()
+    {
         Some(Compression::Gzip)
     } else if let Some(ext) = file.as_ref().extension() {
         if ext == "zst" {
@@ -181,7 +205,10 @@ impl<T: Send + 'static> PrefetchIterator<T> {
                 }
             }
         });
-        Self { rx: receiver, handle: Some(handle) }
+        Self {
+            rx: receiver,
+            handle: Some(handle),
+        }
     }
 }
 
@@ -227,11 +254,17 @@ chr3\t0\t301\tb\t1000\t.\t74.1871\t290\t290.939\t100
 ";
 
         let expected: Vec<NarrowPeak> = Reader::new(output.as_bytes(), None)
-            .into_records().map(|x| x.unwrap()).collect();
+            .into_records()
+            .map(|x| x.unwrap())
+            .collect();
         let result: Vec<NarrowPeak> = merge_peaks(
-            Reader::new(input.as_bytes(), None).into_records().map(|x| x.unwrap()),
-            200
-        ).flatten().collect();
+            Reader::new(input.as_bytes(), None)
+                .into_records()
+                .map(|x| x.unwrap()),
+            200,
+        )
+        .flatten()
+        .collect();
 
         assert_eq!(expected, result);
     }

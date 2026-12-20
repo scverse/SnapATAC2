@@ -48,7 +48,9 @@ pub trait SnapData: AnnDataOp {
     fn read_chrom_values(
         &self,
         chunk_size: usize,
-    ) -> Result<ChromValueIter<impl ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>>>> {
+    ) -> Result<
+        ChromValueIter<impl ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>>>,
+    > {
         let regions = self
             .var_names()?
             .into_vec()
@@ -104,7 +106,8 @@ impl<B: Backend> SnapData for AnnData<B> {
     fn get_base_iter(
         &self,
         chunk_size: usize,
-    ) -> Result<BaseData<impl ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>>>> {
+    ) -> Result<BaseData<impl ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>>>>
+    {
         let obsm = self.obsm()?;
         if let Some(data) = obsm.get_item_iter(BASE_VALUE, chunk_size)? {
             Ok(BaseData::new(self.read_chrom_sizes()?, data))
@@ -136,7 +139,8 @@ impl<B: Backend> SnapData for AnnDataSet<B> {
     fn get_base_iter(
         &self,
         chunk_size: usize,
-    ) -> Result<BaseData<impl ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>>>> {
+    ) -> Result<BaseData<impl ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>>>>
+    {
         let obsm = self.obsm()?;
         if let Some(data) = obsm.get_item_iter(BASE_VALUE, chunk_size)? {
             Ok(BaseData::new(self.read_chrom_sizes()?, data))

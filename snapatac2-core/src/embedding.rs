@@ -9,7 +9,7 @@ pub trait InverseDocumentFrequency {
     /// The IDF is computed as `log(N / df)`, where `N` is the total number of documents
     /// and `df` is the document frequency of the term.
     /// If a term appears in all documents, its IDF is set to log(N / (N - 1)).
-    /// If a term does not appear in any document, its IDF is set to log(N / 1) to 
+    /// If a term does not appear in any document, its IDF is set to log(N / 1) to
     /// avoid division by zero.
     fn idf(self) -> Vec<f64>;
 }
@@ -63,7 +63,6 @@ impl<I: Iterator<Item = CsrMatrix<f64>>> InverseDocumentFrequency for I {
     }
 }
 
-
 // idf_from_chunks that parallelizes the counting step
 pub fn idf_from_chunks_parallel<I>(input: I) -> Vec<f64>
 where
@@ -86,12 +85,15 @@ where
                 }
                 local
             })
-            .reduce(|| vec![0.0; ncols], |mut a, b| {
-                for (x, y) in a.iter_mut().zip(b) {
-                    *x += y;
-                }
-                a
-            });
+            .reduce(
+                || vec![0.0; ncols],
+                |mut a, b| {
+                    for (x, y) in a.iter_mut().zip(b) {
+                        *x += y;
+                    }
+                    a
+                },
+            );
         if let Some(ref mut idf_vec) = idf {
             for (x, y) in idf_vec.iter_mut().zip(local) {
                 *x += y;

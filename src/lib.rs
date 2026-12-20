@@ -1,14 +1,14 @@
-mod export;
-mod utils;
 mod call_peaks;
-mod preprocessing;
 mod embedding;
-mod network;
-mod motif;
+mod export;
 mod knn;
+mod motif;
+mod network;
+mod preprocessing;
+mod utils;
 
-use pyo3::{prelude::*, PyResult};
 use pyanndata;
+use pyo3::{prelude::*, PyResult};
 
 #[cfg(not(target_env = "msvc"))]
 use tikv_jemallocator::Jemalloc;
@@ -38,7 +38,7 @@ fn _snapatac2(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<motif::PyDNAMotifScanner>().unwrap();
     m.add_class::<motif::PyDNAMotifTest>().unwrap();
     m.add_function(wrap_pyfunction!(motif::read_motifs, m)?)?;
- 
+
     // Preprocessing related functions
     m.add_function(wrap_pyfunction!(preprocessing::make_fragment_file, m)?)?;
     m.add_function(wrap_pyfunction!(preprocessing::import_fragments, m)?)?;
@@ -50,7 +50,10 @@ fn _snapatac2(m: &Bound<'_, PyModule>) -> PyResult<()> {
 
     m.add_function(wrap_pyfunction!(preprocessing::tss_enrichment, m)?)?;
     m.add_function(wrap_pyfunction!(preprocessing::add_frip, m)?)?;
-    m.add_function(wrap_pyfunction!(preprocessing::fragment_size_distribution, m)?)?;
+    m.add_function(wrap_pyfunction!(
+        preprocessing::fragment_size_distribution,
+        m
+    )?)?;
     m.add_function(wrap_pyfunction!(preprocessing::summary_by_chrom, m)?)?;
 
     m.add_function(wrap_pyfunction!(export::export_fragments, m)?)?;
@@ -65,7 +68,10 @@ fn _snapatac2(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(call_peaks::call_peaks_bulk, m)?)?;
 
     m.add_function(wrap_pyfunction!(knn::nearest_neighbour_graph, m)?)?;
-    m.add_function(wrap_pyfunction!(knn::approximate_nearest_neighbour_graph, m)?)?;
+    m.add_function(wrap_pyfunction!(
+        knn::approximate_nearest_neighbour_graph,
+        m
+    )?)?;
 
     m.add_function(wrap_pyfunction!(network::link_region_to_gene, m)?)?;
 
