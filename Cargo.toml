@@ -4,17 +4,17 @@ version = "2.10.0"
 edition = "2024"
 rust-version.workspace = true
 authors = ["Kai Zhang <kai@kzhang.org>"]
-description = "Rust APIs"
+description = "Python bindings for SnapATAC2"
 license = "MIT"
 readme = "README.md"
-repository = "https://github.com/"
-homepage = "https://github.com/"
+repository.workspace = true
 keywords = ["single-cell", "biology"]
 
 [workspace]
 members = ["snapatac2-core"]
 
 [workspace.package]
+repository = "https://github.com/scverse/SnapATAC2"
 # polars → sysinfo
 rust-version = "1.95"
 
@@ -28,12 +28,10 @@ anndata-hdf5 = "0.7.1"
 pyanndata = "0.9.1"
 anyhow = "1.0"
 bed-utils = "0.11"
-flate2 = "1.0"
 itertools = "0.15"
 indicatif = "0.18"
 linreg = "0.2"
 log = "0.4"
-noodles = { version = "0.104", features = ["bam", "sam"] }
 numpy = "0.29"
 num = "0.4"
 sprs = "0.11"
@@ -44,9 +42,7 @@ pyo3-polars = "0.28"
 rand = "0.9"
 rayon = "1.11"
 statrs = "0.18"
-sanitize-filename = "0.5"
-tempfile = "3.3"
-zstd = { version = "0.13", features = ["zstdmt"] }
+sanitize-filename = "0.6"
 
 [target.'cfg(not(target_env = "msvc"))'.dependencies]
 tikv-jemallocator = {version = "0.7", features = ["disable_initial_exec_tls"]}

@@ -4,9 +4,9 @@ version = "2.1.0"
 edition = "2024"
 rust-version.workspace = true
 authors = ["Kai Zhang <zhangkai33@westlake.edu.cn>"]
-description = "Rust APIs"
+description = "Core algorithms of SnapATAC2"
 license = "MIT"
-repository = "https://github.com/"
+repository.workspace = true
 keywords = ["single-cell", "biology"]
 
 [dependencies]
