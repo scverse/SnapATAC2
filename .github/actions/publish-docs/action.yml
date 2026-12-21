@@ -3,15 +3,15 @@ description: 'Build documentation'
 
 inputs:
   type:
-    required: true,
+    required: true
   version:
-    required: true,
+    required: true
 
 runs:
   using: "composite"
   steps:
   - name: Deploy 🚀
-    uses: JamesIves/github-pages-deploy-action@v4
+    uses: JamesIves/github-pages-deploy-action@v4.9.0
     if: ${{ inputs.type == 'dev' }}
     with:
       single-commit: true
@@ -21,7 +21,7 @@ runs:
       target-folder: /version/dev/
 
   - name: Deploy (version) 🚀
-    uses: JamesIves/github-pages-deploy-action@v4
+    uses: JamesIves/github-pages-deploy-action@v4.9.0
     if: ${{ inputs.type == 'stable' }}
     with:
       single-commit: true
@@ -40,13 +40,13 @@ runs:
       echo "Preferred version is $VERSION"
 
   - name: Checkout code from gh-pages branch into folder
-    uses: actions/checkout@v5
+    uses: actions/checkout@v7.0.1
     with:
       ref: 'gh-pages'
       path: 'gh-pages-folder'
 
   - name: Deploy (preferred version)
-    uses: JamesIves/github-pages-deploy-action@v4
+    uses: JamesIves/github-pages-deploy-action@v4.9.0
     with:
       single-commit: true
       branch: gh-pages

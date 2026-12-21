@@ -9,14 +9,14 @@ runs:
   using: "composite"
   steps: 
     - name: Install Rust
-      uses: actions-rs/toolchain@v1
+      uses: actions-rs/toolchain@v1.0.7
       with:
         profile: minimal
         toolchain: stable
         override: true
 
     - name: Cache rust build
-      uses: Swatinem/rust-cache@v2
+      uses: Swatinem/rust-cache@v2.9.3
       if: ${{ inputs.cache == 'true' }}
       with:
         workspaces: "target"

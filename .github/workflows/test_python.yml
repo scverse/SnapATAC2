@@ -1,6 +1,9 @@
 name: test-python-package
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 jobs:
   build-and-test:
@@ -13,13 +16,13 @@ jobs:
       run: |
         sudo apt-get install -y pandoc jq
 
-    - uses: actions/setup-python@v6.3.0
+    - uses: actions/setup-python@v7.1.0
       name: Install Python
       with:
           python-version: '3.13'
 
     - name: Install uv
-      uses: astral-sh/setup-uv@v6.8.0
+      uses: astral-sh/setup-uv@v10.4.2
 
     - uses: $/.github/actions/setup-rust
       with:
@@ -67,14 +70,14 @@ jobs:
     if: ${{ startsWith(github.ref, 'refs/tags') }}
     steps:
     - name: Download wheel files
-      uses: actions/download-artifact@v4.3.0
+      uses: actions/download-artifact@v8.0.2
       with:
         path: dist
         pattern: snapatac2-*
         merge-multiple: true
 
     - name: Publish to PyPI
-      uses: pypa/gh-action-pypi-publish@release/v1
+      uses: pypa/gh-action-pypi-publish@v1.14.3
 
 #  build-docker:
 #    needs: [build-and-test, build-wheel]
