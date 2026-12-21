@@ -307,7 +307,7 @@ where
                 )
             })
             .collect();
-        result.par_sort_unstable_by(|a, b| BEDLike::compare(a, b));
+        result.par_sort_unstable_by(BEDLike::compare);
         result
     } else {
         rm_dup_single(reads)
@@ -352,7 +352,7 @@ where
                 result.insert(key, (read, score, 1));
             }
             Some(val) => {
-                val.2 = val.2 + 1;
+                val.2 += 1;
                 if val.1 < score {
                     val.0 = read;
                     val.1 = score;
@@ -392,7 +392,7 @@ where
                         result.insert(key, (read1, score1, read2, score2, 1));
                     }
                     Some(val) => {
-                        val.4 = val.4 + 1;
+                        val.4 += 1;
                         if val.1 < score1 {
                             val.0 = read1;
                             val.1 = score1;

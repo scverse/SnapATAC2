@@ -4,10 +4,11 @@ Use harmony to integrate cells from different experiments.
 
 from __future__ import annotations
 
-import numpy as np
-import pandas as pd
 import multiprocessing as mp
 from functools import partial
+
+import numpy as np
+import pandas as pd
 
 import snapatac2._snapatac2 as internal
 from snapatac2._utils import is_anndata

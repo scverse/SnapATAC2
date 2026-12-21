@@ -1,18 +1,18 @@
-import snapatac2 as snap
-
-import numpy as np
-import anndata as ad
-from pathlib import Path
-from collections import defaultdict
-import pytest
-from hypothesis import given, settings, HealthCheck, strategies as st
-from hypothesis.extra.numpy import *
-from scipy.sparse import csr_matrix
 import gzip
-
-from pytest import fixture
 import os
 import shutil
+from collections import defaultdict
+from pathlib import Path
+
+import anndata as ad
+import numpy as np
+from hypothesis import HealthCheck, given, settings
+from hypothesis.extra.numpy import *
+from pytest import fixture
+from scipy.sparse import csr_matrix
+
+import snapatac2 as snap
+
 
 @fixture
 def datadir(tmpdir, request):
@@ -37,8 +37,10 @@ def datadir(tmpdir, request):
 
 def h5ad(dir=Path("./")):
     import uuid
+
     dir.mkdir(exist_ok=True)
     return str(dir / Path(str(uuid.uuid4()) + ".h5ad"))
+
 
 def test_aggregation1():
     x = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]], dtype=np.float64)
@@ -61,22 +63,29 @@ def test_aggregation1():
         expected[k] = np.array(expected[k], dtype="float64").sum(axis=0)
 
     actual = snap.tl.aggregate_X(adata, groupby=groups)
-    actual = {actual.obs_names[i]: np.ravel(actual.X[i, :]) for i in range(actual.n_obs)}
+    actual = {
+        actual.obs_names[i]: np.ravel(actual.X[i, :]) for i in range(actual.n_obs)
+    }
     for k, v in expected.items():
         np.testing.assert_array_almost_equal_nulp(v, actual[k])
 
-    actual = snap.tl.aggregate_X(adata, groupby=groups, normalize='RPM')
-    actual = {actual.obs_names[i]: np.ravel(actual.X[i, :]) for i in range(actual.n_obs)}
+    actual = snap.tl.aggregate_X(adata, groupby=groups, normalize="RPM")
+    actual = {
+        actual.obs_names[i]: np.ravel(actual.X[i, :]) for i in range(actual.n_obs)
+    }
     for k, v in expected.items():
         v /= v.sum() / 1e6
         np.testing.assert_array_almost_equal_nulp(v, actual[k])
 
-    actual = snap.tl.aggregate_X(adata, groupby=groups, normalize='RPKM')
-    actual = {actual.obs_names[i]: np.ravel(actual.X[i, :]) for i in range(actual.n_obs)}
+    actual = snap.tl.aggregate_X(adata, groupby=groups, normalize="RPKM")
+    actual = {
+        actual.obs_names[i]: np.ravel(actual.X[i, :]) for i in range(actual.n_obs)
+    }
     for k, v in expected.items():
         v /= v.sum() / 1e6
-        v /= (var_names_len / 1000.0)
+        v /= var_names_len / 1000.0
         np.testing.assert_array_almost_equal_nulp(v, actual[k], nulp=3)
+
 
 def test_aggregation2():
     x = np.random.poisson(1.0, (10_000, 50)).astype(np.float64)
@@ -113,64 +122,89 @@ def test_aggregation2():
         snap.tl.aggregate_X(adata, groupby=groups).X,
     )
 
-def test_make_fragment(datadir, tmp_path):
-    bam = str(datadir.join('test.bam'))
-    bed = str(datadir.join('test.bed.gz'))
-    output = str(tmp_path) + "/out.bed.gz"
-    snap.pp.make_fragment_file(bam, output, True, barcode_regex="(^[ATCG]+):", chunk_size=5000)
 
-    with gzip.open(bed, 'rt') as fl:
+def test_make_fragment(datadir, tmp_path):
+    bam = str(datadir.join("test.bam"))
+    bed = str(datadir.join("test.bed.gz"))
+    output = str(tmp_path) + "/out.bed.gz"
+    snap.pp.make_fragment_file(
+        bam, output, True, barcode_regex="(^[ATCG]+):", chunk_size=5000
+    )
+
+    with gzip.open(bed, "rt") as fl:
         expected = sorted(fl.readlines())
 
-    with gzip.open(output, 'rt') as fl:
+    with gzip.open(output, "rt") as fl:
         actual = sorted(fl.readlines())
-    
+
     assert expected == actual
 
+
 @given(
-    mat = arrays(
-        np.float64, (50, 100),
-        elements = {"allow_subnormal": False, "allow_nan": False, "allow_infinity": False, "min_value": 1, "max_value": 100},
+    mat=arrays(
+        np.float64,
+        (50, 100),
+        elements={
+            "allow_subnormal": False,
+            "allow_nan": False,
+            "allow_infinity": False,
+            "min_value": 1,
+            "max_value": 100,
+        },
     ),
 )
-@settings(deadline = None, max_examples=5, suppress_health_check = [HealthCheck.function_scoped_fixture])
+@settings(
+    deadline=None,
+    max_examples=5,
+    suppress_health_check=[HealthCheck.function_scoped_fixture],
+)
 def test_reproducibility(mat):
     adata = ad.AnnData(X=csr_matrix(mat))
     embeddings = []
     for _ in range(3):
-        embeddings.append(snap.tl.spectral(adata, features=None, random_state=0, inplace=False)[1])
+        embeddings.append(
+            snap.tl.spectral(adata, features=None, random_state=0, inplace=False)[1]
+        )
     for x in embeddings:
         np.testing.assert_array_equal(x, embeddings[0])
 
     snap.tl.spectral(adata, features=None, random_state=0)
     knn = []
     for _ in range(3):
-        knn.append(snap.pp.knn(adata, random_state=0, n_neighbors=25, inplace=False).todense())
+        knn.append(
+            snap.pp.knn(adata, random_state=0, n_neighbors=25, inplace=False).todense()
+        )
     for x in knn:
         np.testing.assert_array_equal(x, knn[0])
 
     snap.pp.knn(adata, random_state=0, n_neighbors=25)
     leiden = []
     for _ in range(3):
-        leiden.append(snap.tl.leiden(adata, random_state=0, resolution=1, n_iterations=10, inplace=False))
+        leiden.append(
+            snap.tl.leiden(
+                adata, random_state=0, resolution=1, n_iterations=10, inplace=False
+            )
+        )
     for x in leiden:
         np.testing.assert_array_equal(x, leiden[0])
 
+
 def read_bed(bed_file):
     content = []
-    with gzip.open(bed_file, 'rt') as f:
+    with gzip.open(bed_file, "rt") as f:
         for line in f:
-            if line.startswith('chr'):
-                items = line.strip().split('\t')
+            if line.startswith("chr"):
+                items = line.strip().split("\t")
                 items.pop(4)
                 content.append(items)
         return sorted(content)
 
+
 def test_import(datadir):
     test_files = [
         (snap.datasets.pbmc500(downsample=True), True),
-        (str(datadir.join('test_clean.tsv.gz')), True),
-        (str(datadir.join('test_single.tsv.gz')), False),
+        (str(datadir.join("test_clean.tsv.gz")), True),
+        (str(datadir.join("test_single.tsv.gz")), False),
     ]
 
     for fl, paired in test_files:
@@ -182,13 +216,16 @@ def test_import(datadir):
             sorted_by_barcode=False,
         )
 
-        data.obs['group'] = 'test_import'
-        outputs = snap.ex.export_fragments(data, groupby="group", out_dir=str(datadir), suffix='.bed.gz')
+        data.obs["group"] = "test_import"
+        outputs = snap.ex.export_fragments(
+            data, groupby="group", out_dir=str(datadir), suffix=".bed.gz"
+        )
 
         gold = read_bed(fl)
         test = read_bed(list(outputs.values())[0])
         for i, (g, t) in enumerate(zip(gold, test)):
             assert g == t, f"Line {i} mismatch: {g} != {t}"
+
 
 def test_tile_matrix(datadir):
     def total_count(adata, bin_size):
@@ -196,8 +233,8 @@ def test_tile_matrix(datadir):
             adata,
             bin_size=bin_size,
             inplace=False,
-            counting_strategy='insertion',
-            ).X.sum()
+            counting_strategy="insertion",
+        ).X.sum()
 
     data = snap.pp.import_fragments(
         snap.datasets.pbmc500(downsample=True),
@@ -209,6 +246,7 @@ def test_tile_matrix(datadir):
     counts = [total_count(data, i) for i in [500, 1000, 5000, 10000]]
     for i in range(1, len(counts)):
         assert counts[i] == counts[i - 1], f"Bin size {i} failed"
+
 
 def test_spectral():
     fragment_file = snap.datasets.pbmc500(downsample=True)
@@ -224,4 +262,3 @@ def test_spectral():
     sp1 = snap.tl.spectral(data, random_state=0, inplace=False)[0]
     sp2 = snap.tl.spectral(data, random_state=0, inplace=False)[0]
     np.testing.assert_array_equal(sp1, sp2)
- 

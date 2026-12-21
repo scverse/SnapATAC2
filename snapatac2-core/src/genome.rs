@@ -66,9 +66,9 @@ impl<'a> Default for TranscriptParserOptions {
 impl Transcript {
     pub fn get_tss(&self) -> Option<usize> {
         match self.strand {
-            Strand::Forward => Some(<Position as TryInto<usize>>::try_into(self.left).unwrap() - 1),
+            Strand::Forward => Some(<Position as Into<usize>>::into(self.left) - 1),
             Strand::Reverse => {
-                Some(<Position as TryInto<usize>>::try_into(self.right).unwrap() - 1)
+                Some(<Position as Into<usize>>::into(self.right) - 1)
             }
             _ => None,
         }
@@ -88,7 +88,7 @@ impl Transcript {
         let get_attr = |key: &str| -> String {
             attributes
                 .get(key.as_bytes())
-                .expect(&format!("failed to find '{}' in record: {:?}", key, record))
+                .unwrap_or_else(|| panic!("failed to find '{}' in record: {:?}", key, record))
                 .unwrap()
                 .as_string()
                 .unwrap()
@@ -166,9 +166,9 @@ impl Promoters {
             .iter()
             .map(|transcript| {
                 let left =
-                    (<Position as TryInto<usize>>::try_into(transcript.left).unwrap() - 1) as u64;
+                    (<Position as Into<usize>>::into(transcript.left) - 1) as u64;
                 let right =
-                    (<Position as TryInto<usize>>::try_into(transcript.right).unwrap() - 1) as u64;
+                    (<Position as Into<usize>>::into(transcript.right) - 1) as u64;
                 let (start, end) = match transcript.strand {
                     Strand::Forward => (
                         left.saturating_sub(upstream),
@@ -349,13 +349,13 @@ impl GenomeBaseIndex {
         let i = self
             .chroms
             .get_index_of(chrom)
-            .expect(format!("Chromosome {} not found", chrom).as_str());
+            .unwrap_or_else(|| panic!("Chromosome {} not found", chrom));
         let size = if i == 0 {
             self.base_accum_len[i]
         } else {
             self.base_accum_len[i] - self.base_accum_len[i - 1]
         };
-        if pos as u64 >= size {
+        if pos >= size {
             panic!("Position {} is out of range for chromosome {}", pos, chrom);
         }
         let pos = (pos as usize) / self.step;

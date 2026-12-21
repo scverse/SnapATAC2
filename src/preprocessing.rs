@@ -19,11 +19,12 @@ use std::path::PathBuf;
 use std::{collections::BTreeMap, collections::HashSet, ops::Deref, str::FromStr};
 
 use snapatac2_core::{
-    feature_count::{create_gene_matrix, create_peak_matrix, create_tile_matrix, BaseValue},
+    QualityControl,
+    feature_count::{BaseValue, create_gene_matrix, create_peak_matrix, create_tile_matrix},
     genome::TranscriptParserOptions,
     preprocessing,
     preprocessing::{Contact, Fragment},
-    utils, QualityControl,
+    utils,
 };
 
 #[pyfunction]
@@ -62,9 +63,9 @@ pub(crate) fn make_fragment_file(
         bam_file,
         output_file,
         is_paired,
-        barcode_tag.map(|x| parse_tag(x)),
+        barcode_tag.map(parse_tag),
         barcode_regex,
-        umi_tag.map(|x| parse_tag(x)),
+        umi_tag.map(parse_tag),
         umi_regex,
         shift_left,
         shift_right,
@@ -87,7 +88,7 @@ fn read_fragments(fragment_file: &PathBuf, is_paired: bool) -> Box<dyn Iterator<
     if is_paired {
         Box::new(
             bed::io::Reader::new(
-                utils::open_file_for_read(&fragment_file),
+                utils::open_file_for_read(fragment_file),
                 Some("#".to_string()),
             )
             .into_records::<PairRead>()
@@ -96,7 +97,7 @@ fn read_fragments(fragment_file: &PathBuf, is_paired: bool) -> Box<dyn Iterator<
     } else {
         Box::new(
             bed::io::Reader::new(
-                utils::open_file_for_read(&fragment_file),
+                utils::open_file_for_read(fragment_file),
                 Some("#".to_string()),
             )
             .into_records::<SingleRead>()
@@ -123,7 +124,7 @@ pub(crate) fn import_fragments(
     tempdir: Option<PathBuf>,
 ) -> Result<()> {
     let mitochondrial_dna: HashSet<String> = mitochondrial_dna.into_iter().collect();
-    let final_white_list = if fragment_is_sorted_by_name || min_num_fragment <= 0 {
+    let final_white_list = if fragment_is_sorted_by_name || min_num_fragment == 0 {
         white_list
     } else {
         let mut barcode_count =
@@ -552,7 +553,7 @@ pub(crate) fn add_frip(
     let trees: Vec<_> = regions
         .values()
         .map(|x| {
-            x.into_iter()
+            x.iter()
                 .map(|y| (GenomicRange::from_str(y).unwrap(), ()))
                 .collect()
         })

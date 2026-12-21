@@ -1,23 +1,24 @@
 from __future__ import annotations
 
-import random
-from typing import Tuple, Union
-import numpy as np
 import itertools
+import random
 
-from snapatac2 import AnnData
+import numpy as np
+
 import snapatac2 as snap
+from snapatac2 import AnnData
 
 __all__ = ["cemba"]
+
 
 def cemba(
     adata: AnnData | np.ndarray,
     resolution: float,
-    objective_function='modularity',
+    objective_function="modularity",
     n_repeat: int = 5,
     random_state: int = 0,
-) -> Tuple[float, float]:
-    """CEMBA metrics for the selection of resolution of leiden algorithm.
+) -> tuple[float, float]:
+    r"""CEMBA metrics for the selection of resolution of leiden algorithm.
 
     Detailes in "Cell clustering" of "Methods" in
     https://www.nature.com/articles/s41586-021-03604-1
@@ -45,7 +46,7 @@ def cemba(
     - the higher, the better
     - \sum 4 * (M_{ij} - 0.5)^2 / n_cell ^2.
 
-    3. Cumulative distribution function (cdf) curve 
+    3. Cumulative distribution function (cdf) curve
     - draw the cdf based on the cdf of M.
     - since M_{ij} should be around 0 or 1 ideally. So the cdf curve would
         be have a relative flat region in the middle,
@@ -59,19 +60,25 @@ def cemba(
     random_states = np.random.randint(0, 1000000, size=n_repeat)
     membership = []
     for r in random_states:
-        membership.append(snap.tl.leiden(
-            adata, objective_function=objective_function, resolution=resolution,
-            random_state=r, inplace=False
-        ))
+        membership.append(
+            snap.tl.leiden(
+                adata,
+                objective_function=objective_function,
+                resolution=resolution,
+                random_state=r,
+                inplace=False,
+            )
+        )
     partitions = np.array(membership).T
     return compute_metrics(partitions, nsample=None, u1=0.05, u2=0.95)
 
+
 def compute_metrics(
     partitions: np.ndarray,
-    nsample: Union[int, None] = None,
+    nsample: int | None = None,
     u1: float = 0.05,
-    u2: float = 0.95
-) -> Tuple[float, float]:
+    u2: float = 0.95,
+) -> tuple[float, float]:
     """
     Parameters
     ----------
@@ -83,18 +90,17 @@ def compute_metrics(
         float, lower-bound for PAC, default is 0.05.
     u2
         float, upper-bound for PAC, default is 0.95.
-    
+
     Returns
     -------
     Tuple[float, float]:
         (disp, PAC) in order.
     """
-    
+
     # * check partitions
-    ndim:int = partitions.ndim
+    ndim: int = partitions.ndim
     if ndim != 2:
-        raise RuntimeError(
-            f"partitions should have 2 instead of {ndim} dims.")
+        raise RuntimeError(f"partitions should have 2 instead of {ndim} dims.")
     # * to unsigned int64
     p = partitions.astype(np.int32)
     n_cell, n_times = p.shape
@@ -105,20 +111,20 @@ def compute_metrics(
         index = random.sample(range(n_cell), nsample)
         p = p[index, :]
         n_cell, n_times = p.shape
-    consensus = np.zeros((n_cell, n_cell), dtype = np.float16)
+    consensus = np.zeros((n_cell, n_cell), dtype=np.float16)
     for i in range(n_times):
-        print(f"{i+1} / {n_times} for consensus matrix")
-        conn = cal_connectivity(p[:,i])
+        print(f"{i + 1} / {n_times} for consensus matrix")
+        conn = cal_connectivity(p[:, i])
         consensus += conn
     consensus /= n_times
     disp: float = cal_dispersion(consensus)
-    pac: float = cal_PAC(
-        consensus, u1 = u1, u2 = u2)
+    pac: float = cal_PAC(consensus, u1=u1, u2=u2)
     return (disp, pac)
+
 
 def cal_connectivity(partition: list[int]) -> np.ndarray:
     """calculate connectivity matrix"""
-    connectivity_mat = np.zeros((len(partition), len(partition)), dtype = bool)
+    connectivity_mat = np.zeros((len(partition), len(partition)), dtype=bool)
     classN = max(partition)
     ## TODO: accelerate this
     for cls in range(int(classN + 1)):
@@ -128,6 +134,7 @@ def cal_connectivity(partition: list[int]) -> np.ndarray:
             connectivity_mat[t[0], t[1]] = True
     """connectivity_mat = csr_matrix(connectivity_mat)"""
     return connectivity_mat
+
 
 def cal_dispersion(consensus) -> float:
     """calculate dispersion coefficient
@@ -139,9 +146,11 @@ def cal_dispersion(consensus) -> float:
         the fraction of times that two cells are clustered together.
     """
     n = consensus.shape[1]
-    corr_disp = np.sum(
-        4 * np.square(consensus - 0.5), dtype = np.float64) / (np.square(n))
+    corr_disp = np.sum(4 * np.square(consensus - 0.5), dtype=np.float64) / (
+        np.square(n)
+    )
     return corr_disp
+
 
 def cal_PAC(consensus, u1, u2) -> float:
     """calculate PAC (proportion of ambiguous clustering)

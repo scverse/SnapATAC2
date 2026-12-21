@@ -1,8 +1,8 @@
 use anndata::{
-    data::{ArrayChunk, DataFrameIndex, DynIndSparseMatrix},
     AnnDataOp, ArrayData, AxisArraysOp,
+    data::{ArrayChunk, DataFrameIndex, DynIndSparseMatrix},
 };
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 use polars::prelude::DataFrame;
 use pyanndata::anndata::memory;
 use pyanndata::{AnnData, AnnDataSet};
@@ -10,8 +10,8 @@ use pyo3::prelude::*;
 
 use snapatac2_core::feature_count::{BaseData, CompressedFragmentIter, FragmentData};
 use snapatac2_core::{
-    feature_count::{BASE_VALUE, FRAGMENT_PAIRED, FRAGMENT_SINGLE},
     SnapData,
+    feature_count::{BASE_VALUE, FRAGMENT_PAIRED, FRAGMENT_SINGLE},
 };
 
 pub struct PyAnnData<'py>(memory::PyAnnData<'py>);

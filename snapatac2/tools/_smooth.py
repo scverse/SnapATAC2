@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from scipy.sparse import vstack
 import numpy as np
 import scipy.sparse as ss
+from scipy.sparse import vstack
 
 import snapatac2._snapatac2 as internal
+
 
 def smooth(
     adata: internal.AnnData | internal.AnnDataSet | ss.spmatrix,
@@ -50,23 +51,31 @@ def smooth(
     >>> adata.X.shape == (adata.n_obs, adata.n_vars)
     True
     """
- 
-    if distances is None: distances = "distances"
-    if isinstance(str, distances): distances = adata.obsp[distances] 
-    data = adata.X[:] if isinstance(internal.AnnData, adata) or isinstance(internal.AnnDataSet, adata) else adata
+
+    if distances is None:
+        distances = "distances"
+    if isinstance(str, distances):
+        distances = adata.obsp[distances]
+    data = (
+        adata.X[:]
+        if isinstance(internal.AnnData, adata) or isinstance(internal.AnnDataSet, adata)
+        else adata
+    )
     data = data * make_diffuse_operator(distances)
     if inplace:
         adata.X = data
     else:
         return data
 
-def make_diffuse_operator(knn_d, t = 3):
+
+def make_diffuse_operator(knn_d, t=3):
     """Create a diffusion operator from a nearest-neighbor distance matrix.
 
     Use this helper to convert a KNN distance graph into a Markov matrix and
     raise it to `t` diffusion steps before smoothing feature values.
     """
-    return make_markov_matrix(knn_d)**t
+    return make_markov_matrix(knn_d) ** t
+
 
 def make_markov_matrix(knn_d):
     """
@@ -90,5 +99,5 @@ def make_markov_matrix(knn_d):
     # make stochastic matrix
     s = np.ravel(affinity.sum(axis=1))
     for i in range(affinity.shape[0]):
-        affinity.data[affinity.indptr[i] : affinity.indptr[i+1]] /= s[i]
+        affinity.data[affinity.indptr[i] : affinity.indptr[i + 1]] /= s[i]
     return affinity

@@ -1,18 +1,27 @@
-import snapatac2 as snap
 from pathlib import Path
+
 import numpy as np
+
+import snapatac2 as snap
+
 
 def h5ad(dir=Path("./")):
     import uuid
+
     dir.mkdir(exist_ok=True)
     return str(dir / Path(str(uuid.uuid4()) + ".h5ad"))
+
 
 def test_exclude():
     fragment_file = snap.datasets.pbmc500(downsample=True)
 
     data1 = snap.pp.import_fragments(
         fragment_file,
-        chrom_sizes={chr: size for chr, size in snap.genome.hg38.chrom_sizes.items() if chr not in ["chr1", "chr10"]},
+        chrom_sizes={
+            chr: size
+            for chr, size in snap.genome.hg38.chrom_sizes.items()
+            if chr not in ["chr1", "chr10"]
+        },
         sorted_by_barcode=False,
         min_num_fragments=0,
     )
@@ -29,6 +38,7 @@ def test_exclude():
     np.testing.assert_array_equal(data1.X.data, data2.X.data)
     np.testing.assert_array_equal(data1.obs_names, data2.obs_names)
     np.testing.assert_array_equal(data1.var_names, data2.var_names)
+
 
 def pipeline(data, tmp_path):
     snap.metrics.frag_size_distr(data)
@@ -55,11 +65,12 @@ def pipeline(data, tmp_path):
 
     snap.ex.export_coverage(data, groupby="leiden", out_dir=tmp_path)
 
-    peak_mat = snap.pp.make_peak_matrix(data, use_rep=peaks['Peaks'])
+    peak_mat = snap.pp.make_peak_matrix(data, use_rep=peaks["Peaks"])
     mask = np.random.choice(peak_mat.n_obs, 50, replace=False)
     leiden = data.obs["leiden"].to_numpy()
     leiden[mask] = None
-    snap.tl.aggregate_X(peak_mat, groupby=leiden, normalize='RPKM')
+    snap.tl.aggregate_X(peak_mat, groupby=leiden, normalize="RPKM")
+
 
 def test_backed(tmp_path):
     fragment_file = snap.datasets.pbmc500(downsample=True)
@@ -71,6 +82,7 @@ def test_backed(tmp_path):
         sorted_by_barcode=False,
     )
     pipeline(data, tmp_path)
+
 
 def test_in_memory(tmp_path):
     fragment_file = snap.datasets.pbmc500(downsample=True)

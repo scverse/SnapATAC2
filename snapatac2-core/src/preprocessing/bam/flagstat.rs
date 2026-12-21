@@ -155,22 +155,21 @@ impl BamQC {
         }
 
         self.all_reads_flagstat.add(&flagstat);
-        let is_hq = record.mapping_quality().map_or(true, |x| x.get() >= 30);
+        let is_hq = record.mapping_quality().is_none_or(|x| x.get() >= 30);
         if is_hq {
             self.hq_flagstat.add(&flagstat);
         }
         if barcode.is_some() {
             self.barcoded_reads_flagstat.add(&flagstat);
-            if let Some(rid) = record.reference_sequence_id() {
-                if is_hq
+            if let Some(rid) = record.reference_sequence_id()
+                && is_hq
                     && self
                         .mitochondrion
                         .as_ref()
-                        .map_or(false, |x| x.contains(&rid.unwrap()))
+                        .is_some_and(|x| x.contains(&rid.unwrap()))
                 {
                     self.mito_flagstat.add(&flagstat);
                 }
-            }
         }
     }
 
@@ -328,7 +327,7 @@ where
     reads.filter_map(move |r| {
         let barcode = barcode_loc.extract(&r).ok();
         let umi = umi_loc.and_then(|x| x.extract(&r).ok());
-        let is_hq = mapq_filter.map_or(true, |min_q| {
+        let is_hq = mapq_filter.is_none_or(|min_q| {
             let q = r.mapping_quality().map_or(255, |x| x.get());
             q >= min_q
         });
@@ -352,7 +351,7 @@ fn sum_of_qual_score(read: &Record) -> u32 {
     read.quality_scores()
         .as_ref()
         .iter()
-        .map(|x| u8::from(*x) as u32)
+        .map(|x| (*x) as u32)
         .filter(|x| *x >= 15)
         .sum()
 }

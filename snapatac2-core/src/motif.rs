@@ -41,7 +41,7 @@ impl FromStr for DNAMotif {
         let mut lines = s.lines();
         let first_line = lines.next().unwrap();
         if &first_line[..5] != "MOTIF" {
-            return Err(Error::new(ErrorKind::Other, "MOTIF not found"));
+            return Err(Error::other("MOTIF not found"));
         }
         // skip
         lines.next();
@@ -75,7 +75,7 @@ impl DNAMotif {
             .iter()
             .map(|row| {
                 let entropy: f64 = row
-                    .into_iter()
+                    .iter()
                     .map(|p| if *p == 0.0 { 0.0 } else { -1.0 * *p * p.log2() })
                     .sum();
                 2.0 - entropy
@@ -125,9 +125,9 @@ impl DNAMotif {
                 let (i, p) = prob
                     .iter()
                     .enumerate()
-                    .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
+                    .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
                     .unwrap();
-                *state = *state + (p / bg.0[i]).ln();
+                *state += (p / bg.0[i]).ln();
                 Some(*state)
             })
             .collect();
@@ -239,7 +239,7 @@ impl DNAMotifScanner {
             cdf: &self.cdf,
             sigma: self.motif.optimal_scores_suffix(&self.background),
             background: &self.background,
-            seq: seq,
+            seq,
             cur_pos: 0,
             thres,
             report_pvalue,
@@ -440,7 +440,7 @@ impl<'a> Iterator for MotifSites<'a> {
     /// populated only when requested by `DNAMotifScanner::find`.
     fn next(&mut self) -> Option<Self::Item> {
         loop {
-            if self.cur_pos + self.motif.size() >= self.seq.len() + 1 {
+            if self.cur_pos + self.motif.size() > self.seq.len() {
                 return None;
             }
             let search_result = self.motif.look_ahead_search(
@@ -528,7 +528,7 @@ letter-probability matrix: alength= 4 w= 11 nsites= 14 E= 3.2e-035
 0.079739875 0.110598625 0.40112975 0.40853125
 0.03881925 0.12873025 0.781449 0.05100175
 0.136913 0.15827100000000002 0.5818685 0.1229465";
-        let scores = vec![7.009906220318511];
+        let scores = [7.009906220318511];
 
         let motif1: DNAMotif = motif1_str.parse().unwrap();
         let cdf = ScoreCDF::new(&motif1, &Default::default());

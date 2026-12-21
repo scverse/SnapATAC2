@@ -81,7 +81,7 @@ where
         data_iter = Box::new(
             values
                 .into_array_iter(val_type, summary_type)
-                .map(|x| x.map(|x| ArrayData::from(x.0))),
+                .map(|x| x.map(|x| x.0)),
         );
     } else {
         bail!("No fragment or base data found in the anndata object");
@@ -178,7 +178,7 @@ where
         data_iter = Box::new(
             values
                 .into_aggregated_array_iter(counter, val_type, summary_type)
-                .map(|x| x.map(|x| x.0.into())),
+                .map(|x| x.map(|x| x.0)),
         );
     } else {
         bail!("No fragment data found in the anndata object");
@@ -226,8 +226,7 @@ where
         Some(
             transcript_counter
                 .gene_names()
-                .iter()
-                .map(|x| x.clone())
+                .iter().cloned()
                 .collect(),
         )
     } else {

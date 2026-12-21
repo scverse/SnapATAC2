@@ -1,6 +1,6 @@
 use crate::utils::AnnDataLike;
 
-use anyhow::{bail, Context};
+use anyhow::{Context, bail};
 use bed_utils::bed::{BroadPeak, NarrowPeak, Strand};
 use bed_utils::extsort::{ExternalChunk, ExternalChunkBuilder};
 use indicatif::{ProgressIterator, ProgressStyle};
@@ -9,18 +9,18 @@ use polars::prelude::Column;
 use pyo3::ffi::c_str;
 use snapatac2_core::utils;
 use snapatac2_core::{
+    SnapData,
     preprocessing::Fragment,
     utils::{clip_peak, merge_peaks},
-    SnapData,
 };
 
 use anndata::Backend;
 use anndata_hdf5::H5;
-use anyhow::{ensure, Result};
+use anyhow::{Result, ensure};
 use bed_utils::bed::{
+    BEDLike, GenomicRange,
     io::Reader,
     map::{GIntervalIndexSet, GIntervalMap},
-    BEDLike, GenomicRange,
 };
 use polars::prelude::DataFrame;
 use pyo3::{prelude::*, pybacked::PyBackedStr};
@@ -61,7 +61,7 @@ pub fn py_merge_peaks<'py>(
     let peaks_index: GIntervalIndexSet = peaks.into_iter().collect();
     let iter = peak_list.iter().map(|(key, ps)| {
         let mut values = vec![false; n];
-        ps.into_iter().for_each(|bed| {
+        ps.iter().for_each(|bed| {
             peaks_index
                 .find_index_of(bed)
                 .for_each(|i| values[i] = true);
@@ -165,7 +165,7 @@ fn dataframe_to_narrow_peaks(df: &DataFrame) -> Result<Vec<NarrowPeak>> {
             name: names
                 .get(i)
                 .and_then(|x| if x == "." { None } else { Some(x.to_string()) }),
-            score: scores.get(i).map(|x| (x as u16).try_into().unwrap()),
+            score: scores.get(i).map(|x| x.into()),
             strand: strands.get(i).and_then(|x| {
                 if x == "." {
                     None
@@ -203,7 +203,7 @@ fn narrow_peak_to_dataframe<I: IntoIterator<Item = NarrowPeak>>(
         starts.push(narrow_peak.start);
         ends.push(narrow_peak.end);
         names.push(narrow_peak.name.unwrap_or(".".to_string()));
-        scores.push(narrow_peak.score.map(|x| u16::from(x)));
+        scores.push(narrow_peak.score.map(u16::from));
         strands.push(
             narrow_peak
                 .strand
@@ -249,7 +249,7 @@ fn broad_peak_to_dataframe<I: IntoIterator<Item = BroadPeak>>(peaks: I) -> Resul
         starts.push(peak.start);
         ends.push(peak.end);
         names.push(peak.name.unwrap_or(".".to_string()));
-        scores.push(peak.score.map(|x| u16::from(x)));
+        scores.push(peak.score.map(u16::from));
         strands.push(peak.strand.map_or(".".to_string(), |x| x.to_string()));
         signal_values.push(peak.signal_value);
         p_values.push(peak.p_value);
@@ -319,7 +319,7 @@ fn get_narrow_peaks<'py>(peak_io_obj: &Bound<'py, PyAny>) -> Result<Vec<NarrowPe
                         start,
                         end,
                         name: None,
-                        score: Some((score as u16).min(1000).try_into().unwrap()),
+                        score: Some((score as u16).min(1000).into()),
                         strand: None,
                         signal_value: fc,
                         p_value: if p_value < 0.0 { None } else { Some(p_value) },
@@ -356,7 +356,7 @@ fn get_broad_peaks<'py>(peak_io_obj: &Bound<'py, PyAny>) -> Result<Vec<BroadPeak
                         start,
                         end,
                         name: None,
-                        score: Some((score as u16).min(1000).try_into().unwrap()),
+                        score: Some((score as u16).min(1000).into()),
                         strand: None,
                         signal_value: fc,
                         p_value: if p_value < 0.0 { None } else { Some(p_value) },

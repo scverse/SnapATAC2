@@ -1,13 +1,14 @@
-use crate::utils::{read_genomic_ranges, AnnDataLike};
+use crate::utils::{AnnDataLike, read_genomic_ranges};
 use snapatac2_core::{
+    SnapData,
     export::{CoverageOutputFormat, Exporter, Normalization},
-    utils, SnapData,
+    utils,
 };
 
 use anndata::Backend;
 use anndata_hdf5::H5;
-use anyhow::{ensure, Result};
-use bed_utils::bed::{io::Reader, map::GIntervalMap, BEDLike, GenomicRange};
+use anyhow::{Result, ensure};
+use bed_utils::bed::{BEDLike, GenomicRange, io::Reader, map::GIntervalMap};
 use pyo3::{prelude::*, pybacked::PyBackedStr};
 use std::ops::Deref;
 use std::str::FromStr;

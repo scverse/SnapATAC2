@@ -1,14 +1,16 @@
 from __future__ import annotations
 
-from typing import Literal
 from pathlib import Path
+from typing import Literal
+
 from anndata import AnnData
 
 import snapatac2
 import snapatac2._snapatac2 as internal
 from snapatac2.genome import Genome
 
-__all__ = ['make_fragment_file', 'import_fragments', 'import_contacts', 'import_values']
+__all__ = ["import_contacts", "import_fragments", "import_values", "make_fragment_file"]
+
 
 def make_fragment_file(
     bam_file: Path,
@@ -76,7 +78,7 @@ def make_fragment_file(
         Extract barcodes from TAG fields of BAM records, e.g., `barcode_tag="CB"`.
     barcode_regex
         Extract barcodes from read names of BAM records using regular expressions.
-        Reguler expressions should contain exactly one capturing group 
+        Reguler expressions should contain exactly one capturing group
         (Parentheses group the regex between them) that matches
         the barcodes. For example, `barcode_regex="(..:..:..:..):\\\\w+$"`
         extracts `bd:69:Y6:10` from
@@ -165,10 +167,24 @@ def make_fragment_file(
         _, compression = snapatac2._utils.get_file_format(output_file)
 
     return internal.make_fragment_file(
-        bam_file, output_file, is_paired, shift_left, shift_right, chunk_size,
-        barcode_tag, barcode_regex, umi_tag, umi_regex, min_mapq, chrM, source,
-        compression, compression_level, tempdir,
+        bam_file,
+        output_file,
+        is_paired,
+        shift_left,
+        shift_right,
+        chunk_size,
+        barcode_tag,
+        barcode_regex,
+        umi_tag,
+        umi_regex,
+        min_mapq,
+        chrM,
+        source,
+        compression,
+        compression_level,
+        tempdir,
     )
+
 
 def import_fragments(
     fragment_file: Path | list[Path],
@@ -182,7 +198,7 @@ def import_fragments(
     chrM: list[str] = ["chrM", "M"],
     chunk_size: int = 2000,
     tempdir: Path | None = None,
-    backend: Literal['hdf5'] = 'hdf5',
+    backend: Literal["hdf5"] = "hdf5",
     n_jobs: int = 8,
 ) -> internal.AnnData:
     """Import fragment files and compute basic QC metrics.
@@ -217,7 +233,7 @@ def import_fragments(
     column indices within the matrix. As a result, the matrix deviates from
     the standard CSR format, and it is not advisable to use the matrix for linear
     algebra operations.
-    
+
     .. image:: /_static/images/func+import_data.svg
         :align: center
 
@@ -327,7 +343,9 @@ def import_fragments(
     >>> {"n_fragment", "frac_dup", "frac_mito"}.issubset(data.obs.columns)
     True
     """
-    chrom_sizes = chrom_sizes.chrom_sizes if isinstance(chrom_sizes, Genome) else chrom_sizes
+    chrom_sizes = (
+        chrom_sizes.chrom_sizes if isinstance(chrom_sizes, Genome) else chrom_sizes
+    )
     if len(chrom_sizes) == 0:
         raise ValueError("chrom_size cannot be empty")
 
@@ -344,25 +362,48 @@ def import_fragments(
             adatas = [AnnData() for _ in range(n)]
         else:
             if len(file) != n:
-                raise ValueError("The length of 'file' must be the same as the length of 'fragment_file'")
+                raise ValueError(
+                    "The length of 'file' must be the same as the length of 'fragment_file'"
+                )
             adatas = [internal.AnnData(filename=f, backend=backend) for f in file]
 
         snapatac2._utils.anndata_ipar(
             list(enumerate(adatas)),
             lambda x: internal.import_fragments(
-                x[1], fragment_file[x[0]], is_paired, chrom_sizes, chrM, min_num_fragments,
-                sorted_by_barcode, chunk_size, whitelist, tempdir,
+                x[1],
+                fragment_file[x[0]],
+                is_paired,
+                chrom_sizes,
+                chrM,
+                min_num_fragments,
+                sorted_by_barcode,
+                chunk_size,
+                whitelist,
+                tempdir,
             ),
             n_jobs=n_jobs,
         )
         return adatas
     else:
-        adata = AnnData() if file is None else internal.AnnData(filename=file, backend=backend)
+        adata = (
+            AnnData()
+            if file is None
+            else internal.AnnData(filename=file, backend=backend)
+        )
         internal.import_fragments(
-            adata, fragment_file, is_paired, chrom_sizes, chrM, min_num_fragments,
-            sorted_by_barcode, chunk_size, whitelist, tempdir,
+            adata,
+            fragment_file,
+            is_paired,
+            chrom_sizes,
+            chrM,
+            min_num_fragments,
+            sorted_by_barcode,
+            chunk_size,
+            whitelist,
+            tempdir,
         )
         return adata
+
 
 def import_contacts(
     contact_file: Path,
@@ -373,7 +414,7 @@ def import_contacts(
     bin_size: int = 500000,
     chunk_size: int = 200,
     tempdir: Path | None = None,
-    backend: Literal['hdf5'] = 'hdf5',
+    backend: Literal["hdf5"] = "hdf5",
 ) -> internal.AnnData:
     """Import chromatin contacts into an AnnData object.
 
@@ -429,15 +470,26 @@ def import_contacts(
     1
     >>> tmp.cleanup()
     """
-    chrom_sizes = chrom_sizes.chrom_sizes if isinstance(chrom_sizes, Genome) else chrom_sizes
+    chrom_sizes = (
+        chrom_sizes.chrom_sizes if isinstance(chrom_sizes, Genome) else chrom_sizes
+    )
     if len(chrom_sizes) == 0:
         raise ValueError("chrom_size cannot be empty")
 
-    adata = AnnData() if file is None else internal.AnnData(filename=file, backend=backend)
+    adata = (
+        AnnData() if file is None else internal.AnnData(filename=file, backend=backend)
+    )
     internal.import_contacts(
-        adata, contact_file, chrom_sizes, sorted_by_barcode, bin_size, chunk_size, tempdir
+        adata,
+        contact_file,
+        chrom_sizes,
+        sorted_by_barcode,
+        bin_size,
+        chunk_size,
+        tempdir,
     )
     return adata
+
 
 def import_values(
     input_dir: Path,
@@ -446,7 +498,7 @@ def import_values(
     file: Path | None = None,
     whitelist: Path | list[str] | None = None,
     chunk_size: int = 200,
-    backend: Literal['hdf5'] = 'hdf5',
+    backend: Literal["hdf5"] = "hdf5",
 ) -> internal.AnnData:
     """Import base-pair values into an AnnData object.
 
@@ -499,7 +551,9 @@ def import_values(
     1
     >>> tmp.cleanup()
     """
-    chrom_sizes = chrom_sizes.chrom_sizes if isinstance(chrom_sizes, Genome) else chrom_sizes
+    chrom_sizes = (
+        chrom_sizes.chrom_sizes if isinstance(chrom_sizes, Genome) else chrom_sizes
+    )
     if len(chrom_sizes) == 0:
         raise ValueError("chrom_size cannot be empty")
 
@@ -510,8 +564,8 @@ def import_values(
         else:
             whitelist = set(whitelist)
 
-    adata = AnnData() if file is None else internal.AnnData(filename=file, backend=backend)
-    internal.import_values(
-        adata, input_dir, chrom_sizes, chunk_size, whitelist
+    adata = (
+        AnnData() if file is None else internal.AnnData(filename=file, backend=backend)
     )
+    internal.import_values(adata, input_dir, chrom_sizes, chunk_size, whitelist)
     return adata

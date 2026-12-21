@@ -1,6 +1,6 @@
-from setuptools import setup
-
 from pathlib import Path
+
+from setuptools import setup
 
 ROOT_DIR = Path(__file__).parent
 README = (ROOT_DIR / "README.md").read_text()
@@ -11,12 +11,12 @@ with open(ROOT_DIR / "snapatac2_contrib/_version.py") as fp:
 
 setup(
     name="snapatac2-contrib",
-    description='SnapATAC2: Single-cell epigenomics analysis pipeline',
+    description="SnapATAC2: Single-cell epigenomics analysis pipeline",
     long_description=README,
-    long_description_content_type='text/markdown',
-    url='https://scverse.org/SnapATAC2/', 
-    license='MIT',
-    version=VERSION['__version__'],
+    long_description_content_type="text/markdown",
+    url="https://scverse.org/SnapATAC2/",
+    license="MIT",
+    version=VERSION["__version__"],
     packages=[
         "snapatac2_contrib",
         "snapatac2_contrib.metrics",

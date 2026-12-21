@@ -10,16 +10,16 @@ use bed_utils::extsort::ExternalSorterBuilder;
 use numpy::{
     Element, IntoPyArray, Ix1, Ix2, PyArray, PyArrayMethods, PyReadonlyArray, PyReadonlyArrayDyn,
 };
-use pyo3::{prelude::*, types::PyIterator, PyResult, Python};
+use pyo3::{PyResult, Python, prelude::*, types::PyIterator};
 use snapatac2_core::feature_count::aggregator;
 use snapatac2_core::genome::{
-    read_transcripts_from_gff, read_transcripts_from_gtf, Transcript, TranscriptParserOptions,
+    Transcript, TranscriptParserOptions, read_transcripts_from_gff, read_transcripts_from_gtf,
 };
 use snapatac2_core::utils;
 use snapatac2_core::utils::CsrMatrix;
 use std::ops::Deref;
 
-use bed_utils::{bed, bed::GenomicRange, bed::BED};
+use bed_utils::{bed, bed::BED, bed::GenomicRange};
 use linreg::lin_reg_imprecise;
 use std::io::BufReader;
 use std::path::PathBuf;
@@ -67,10 +67,7 @@ pub(crate) fn jaccard_similarity<'py>(
     other: Option<&Bound<'py, PyAny>>,
     weights: Option<PyReadonlyArray<f64, Ix1>>,
 ) -> PyResult<Bound<'py, PyArray<f64, Ix2>>> {
-    let weights_ = match weights {
-        None => None,
-        Some(ref ws) => Some(ws.as_slice().unwrap()),
-    };
+    let weights_ = weights.as_ref().map(|ws| ws.as_slice().unwrap());
 
     macro_rules! with_csr {
         ($mat:expr) => {
@@ -134,10 +131,7 @@ pub(crate) fn cosine_similarity<'py>(
     other: Option<&Bound<'py, PyAny>>,
     weights: Option<PyReadonlyArray<f64, Ix1>>,
 ) -> PyResult<Bound<'py, PyArray<f64, Ix2>>> {
-    let weights_ = match weights {
-        None => None,
-        Some(ref ws) => Some(ws.as_slice().unwrap()),
-    };
+    let weights_ = weights.as_ref().map(|ws| ws.as_slice().unwrap());
     match other {
         None => Ok(utils::similarity::cosine(csr_to_rust(mat)?, weights_).into_pyarray(py)),
         Some(mat2) => {
@@ -356,9 +350,9 @@ pub(crate) fn intersect_bed<'py>(
 
 #[pyfunction]
 pub(crate) fn kmeans<'py>(
-    py: Python<'py>,
-    n_clusters: usize,
-    observations_: PyReadonlyArray<'_, f64, Ix2>,
+    _py: Python<'py>,
+    _n_clusters: usize,
+    _observations_: PyReadonlyArray<'_, f64, Ix2>,
 ) -> PyResult<Bound<'py, PyArray<usize, Ix1>>> {
     todo!()
     /*

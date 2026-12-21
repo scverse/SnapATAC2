@@ -96,9 +96,9 @@ where
             .into_par_iter()
             .enumerate()
             .for_each(|(i, mut row)| {
-                mat.get_lane(i).unwrap().into_iter().for_each(|k| {
+                mat.get_lane(i).unwrap().iter().for_each(|k| {
                     let k_ = (*k).try_into().unwrap();
-                    mat_t.get_lane(k_).unwrap().into_iter().for_each(|j| {
+                    mat_t.get_lane(k_).unwrap().iter().for_each(|j| {
                         let j_ = (*j).try_into().unwrap();
                         if j_ > i {
                             row[[j_]] += weights.map_or(1.0, |w| w[k_]);
@@ -159,9 +159,9 @@ where
             .into_par_iter()
             .enumerate()
             .for_each(|(i, mut row)| {
-                mat1.get_lane(i).unwrap().into_iter().for_each(|k| {
+                mat1.get_lane(i).unwrap().iter().for_each(|k| {
                     let k_ = (*k).try_into().unwrap();
-                    mat2_t.get_lane(k_).unwrap().into_iter().for_each(|j| {
+                    mat2_t.get_lane(k_).unwrap().iter().for_each(|j| {
                         row[[(*j).try_into().unwrap()]] += weights.map_or(1.0, |w| w[k_]);
                     })
                 });
@@ -289,14 +289,14 @@ pub fn cosine2(
 fn l2_norm(mut row: CsVecViewMutI<'_, f64, u64>) -> f64 {
     let max = row
         .data()
-        .into_iter()
+        .iter()
         .map(|x| x.abs())
         .reduce(f64::max)
         .unwrap_or(0.0);
     let norm = if max != 0.0 {
         let mut norm = row
             .data()
-            .into_iter()
+            .iter()
             .map(|x| {
                 let x_ = x / max;
                 x_ * x_

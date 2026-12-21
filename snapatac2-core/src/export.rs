@@ -60,7 +60,7 @@ pub trait Exporter: SnapData {
         compression_level: Option<u32>,
     ) -> Result<HashMap<String, PathBuf>> {
         ensure!(self.n_obs()? == group_by.len(), "lengths differ");
-        let mut groups: HashSet<&str> = group_by.iter().map(|x| *x).unique().collect();
+        let mut groups: HashSet<&str> = group_by.iter().copied().unique().collect();
         if let Some(select) = selections {
             groups.retain(|x| select.contains(x));
         }
@@ -124,7 +124,7 @@ pub trait Exporter: SnapData {
         prefix: &str,
     ) -> Result<HashMap<String, ExternalChunk<Fragment>>> {
         ensure!(self.n_obs()? == group_by.len(), "lengths differ");
-        let mut groups: HashSet<&str> = group_by.iter().map(|x| *x).unique().collect();
+        let mut groups: HashSet<&str> = group_by.iter().copied().unique().collect();
         if let Some(select) = selections {
             groups.retain(|x| select.contains(x));
         }
@@ -376,11 +376,11 @@ where
     let mut norm_factor = 0u64;
     let mut bedgraph: Vec<_> = fragments
         .flat_map(|frag| {
-            if blacklist_regions.map_or(false, |bl| bl.is_overlapped(&frag)) {
+            if blacklist_regions.is_some_and(|bl| bl.is_overlapped(&frag)) {
                 None
             } else {
-                if include_for_norm.map_or(true, |x| x.is_overlapped(&frag))
-                    && !exclude_for_norm.map_or(false, |x| x.is_overlapped(&frag))
+                if include_for_norm.is_none_or(|x| x.is_overlapped(&frag))
+                    && !exclude_for_norm.is_some_and(|x| x.is_overlapped(&frag))
                 {
                     norm_factor += frag.len();
                 }
@@ -505,7 +505,7 @@ where
 {
     // write to bigwig file
     BigWigWrite::create_file(
-        filename.as_ref().to_str().unwrap().to_string(),
+        filename.as_ref().to_str().unwrap(),
         chrom_sizes
             .into_iter()
             .map(|(k, v)| (k.to_string(), *v as u32))
@@ -543,10 +543,10 @@ fn clip_bed<B: BEDLike>(mut bed: B, chr_size: &ChromSizes) -> Option<B> {
 
 fn fit_to_bin<B: BEDLike>(x: &mut B, bin_size: u64) {
     if bin_size > 1 {
-        if x.start() % bin_size != 0 {
+        if !x.start().is_multiple_of(bin_size) {
             x.set_start(x.start() - x.start() % bin_size);
         }
-        if x.end() % bin_size != 0 {
+        if !x.end().is_multiple_of(bin_size) {
             x.set_end(x.end() + bin_size - x.end() % bin_size);
         }
     }
@@ -658,7 +658,7 @@ mod tests {
         expected = expected
             .into_iter()
             .map(|mut x| {
-                x.value = x.value / scale_factor;
+                x.value /= scale_factor;
                 x
             })
             .collect::<Vec<_>>();

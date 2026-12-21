@@ -1,0 +1,26 @@
+name: autofix.ci  # needed to securely identify the workflow
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  autofix:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
+
+    - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+
+    - uses: Swatinem/rust-cache@v2.9.3
+
+    - uses: j178/prek-action@v3.1.2
+
+    - if: always()
+      uses: autofix-ci/action@v1.3.4

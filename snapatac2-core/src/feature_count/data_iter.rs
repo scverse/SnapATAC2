@@ -111,8 +111,8 @@ fn pair_to_fragments(
                         let size = values[j] as u64;
                         let (chrom, start) = index.get_position(col_indices[j] as usize);
                         if exclude_chroms.contains(chrom)
-                            || min_fragment_size.map_or(false, |x| size < x)
-                            || max_fragment_size.map_or(false, |x| size > x)
+                            || min_fragment_size.is_some_and(|x| size < x)
+                            || max_fragment_size.is_some_and(|x| size > x)
                         {
                             None
                         } else {
@@ -383,8 +383,8 @@ where
                 let frag_size = values[k] as u64;
                 let end = start + frag_size - 1;
                 if !exclude_chroms.contains(chrom)
-                    && min_fragment_size.map_or(true, |x| frag_size >= x)
-                    && max_fragment_size.map_or(true, |x| frag_size <= x)
+                    && min_fragment_size.is_none_or(|x| frag_size >= x)
+                    && max_fragment_size.is_none_or(|x| frag_size <= x)
                 {
                     let start_ = new_index.get_position_rev(chrom, start);
                     let end_ = new_index.get_position_rev(chrom, end);
@@ -463,7 +463,8 @@ where
         let genome_size = ori_index.len();
         let new_size = index.len();
         self.coverage.map(move |mat| {
-            let new_mat = if self.resolution <= 1 {
+            
+            if self.resolution <= 1 {
                 mat.map(|x| T::from_u32(*x).unwrap())
             } else {
                 let n = mat.rows();
@@ -487,8 +488,7 @@ where
                     })
                     .collect::<Vec<_>>();
                 csr_from_rows(vec, new_size * new_size)
-            };
-            new_mat
+            }
         })
     }
 }
@@ -582,7 +582,7 @@ impl BaseValue {
     }
 
     pub fn to_i32(&self) -> Option<i32> {
-        self.ratio.map(|x| ratio_to_i32(x))
+        self.ratio.map(ratio_to_i32)
     }
 }
 
@@ -723,7 +723,7 @@ where
                         let (chrom, pos) = ori_index.get_position(col_indices[k] as usize);
                         if exclude_chroms.is_empty() || !exclude_chroms.contains(chrom) {
                             let i = index.get_position_rev(chrom, pos);
-                            let entry = count.entry(i).or_insert(Vec::new());
+                            let entry = count.entry(i).or_default();
                             entry.push(values[k].get_value(val_ty).unwrap());
                         }
                     }

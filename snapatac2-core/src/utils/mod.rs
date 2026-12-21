@@ -39,10 +39,7 @@ where
                 .max_by(|a, b| a.p_value.partial_cmp(&b.p_value).unwrap())
                 .unwrap()
                 .clone();
-            peaks = peaks
-                .into_iter()
-                .filter(|x| x.n_overlap(&best_peak) == 0)
-                .collect();
+            peaks.retain(|x| x.n_overlap(&best_peak) == 0);
             result.push(best_peak);
         }
         result
@@ -69,8 +66,8 @@ pub fn clip_peak(mut peak: NarrowPeak, chrom_sizes: &crate::genome::ChromSizes) 
     let chr = peak.chrom();
     let max_len = chrom_sizes
         .get(chr)
-        .expect(&format!("Size missing for chromosome: {}", chr));
-    let new_start = peak.start().max(0).min(max_len);
+        .unwrap_or_else(|| panic!("Size missing for chromosome: {}", chr));
+    let new_start = peak.start().min(max_len);
     let new_end = peak.end().min(max_len);
     peak.set_start(new_start);
     peak.set_end(new_end);

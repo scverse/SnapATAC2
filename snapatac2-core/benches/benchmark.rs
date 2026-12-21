@@ -18,7 +18,7 @@ fn random_csr_matrix(rows: usize, cols: usize, density: f64, rng: &mut StdRng) -
             }
         }
         indices.extend(&row_indices);
-        data.extend(std::iter::repeat(1.0).take(row_indices.len()));
+        data.extend(std::iter::repeat_n(1.0, row_indices.len()));
         indptr.push(indices.len() as u64);
     }
 
@@ -35,7 +35,7 @@ fn uniform_csr_matrix(rows: usize, cols: usize) -> CsrMatrix<f64> {
     for _ in 0..rows {
         // Each row has all columns filled
         indices.extend(0..cols as u64);
-        data.extend(std::iter::repeat(1.0).take(cols));
+        data.extend(std::iter::repeat_n(1.0, cols));
         indptr.push(indices.len() as u64);
     }
 
@@ -52,7 +52,7 @@ fn sparse_csr_matrix(rows: usize, cols: usize) -> CsrMatrix<f64> {
     for _ in 0..rows {
         // Only fill first half of columns
         indices.extend(0..(cols / 2) as u64);
-        data.extend(std::iter::repeat(1.0).take(cols / 2));
+        data.extend(std::iter::repeat_n(1.0, cols / 2));
         indptr.push(indices.len() as u64);
     }
 

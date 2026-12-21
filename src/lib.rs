@@ -7,8 +7,7 @@ mod network;
 mod preprocessing;
 mod utils;
 
-use pyanndata;
-use pyo3::{prelude::*, PyResult};
+use pyo3::{PyResult, prelude::*};
 
 #[cfg(not(target_env = "msvc"))]
 use tikv_jemallocator::Jemalloc;

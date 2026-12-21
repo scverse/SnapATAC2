@@ -1,18 +1,18 @@
 use crate::utils::AnnDataLike;
-use snapatac2_core::utils::{csr_from_rows, CsrMatrix, PrefetchIterator};
+use snapatac2_core::utils::{CsrMatrix, PrefetchIterator, csr_from_rows};
 
 use anndata::{
-    data::{ArrayConvert, SelectInfoElem, Stackable},
     AnnDataOp, ArrayData, ArrayElemOp, Backend, Selectable,
+    data::{ArrayConvert, SelectInfoElem, Stackable},
 };
 use anndata_hdf5::H5;
 use anyhow::Context as _;
-use anyhow::{ensure, Result};
+use anyhow::{Result, ensure};
 use indicatif::{ProgressIterator, ProgressStyle};
 use itertools::Itertools;
 use log::info;
 use ndarray::{Array1, Array2, Axis};
-use numpy::{array::PyArrayMethods, PyArray1, PyArray2, PyReadonlyArray1, PyReadonlyArray2};
+use numpy::{PyArray1, PyArray2, PyReadonlyArray1, PyReadonlyArray2, array::PyArrayMethods};
 use pyanndata::data::PyArrayData;
 use pyo3::{ffi::c_str, prelude::*};
 use rand::SeedableRng;
@@ -275,7 +275,7 @@ impl Nystrom {
         // feature weighting and L2 norm normalization.
         normalize(&mut mat, &self.feature_weights);
         let nrows = mat.rows();
-        let chunk_size = (nrows + num_threads - 1) / num_threads;
+        let chunk_size = nrows.div_ceil(num_threads);
         (0..num_threads)
             .into_par_iter()
             .map(|i| {
@@ -443,7 +443,7 @@ pub(crate) fn multi_spectral_embedding<'py>(
     info!("Compute normalized views...");
     let mats: Vec<_> = anndata
         .into_iter()
-        .zip(selected_features.into_iter())
+        .zip(selected_features)
         .map(|(a, s)| {
             macro_rules! get_mat {
                 ($data:expr) => {{
@@ -478,13 +478,13 @@ pub(crate) fn multi_spectral_embedding<'py>(
     let w_sum = ws.iter().sum::<f64>();
     let mat = mats
         .into_iter()
-        .zip(ws.into_iter())
+        .zip(ws)
         .map(|((_, mut mat), w)| {
             let w = (w / w_sum).sqrt();
             mat.data_mut().iter_mut().for_each(|x| *x *= w);
             mat
         })
-        .reduce(|a, b| hstack(a, b))
+        .reduce(hstack)
         .unwrap();
 
     info!("Compute embedding...");

@@ -65,7 +65,7 @@ where
     let frag_chunked = frag_grouped
         .into_iter()
         .progress_with(spinner)
-        .filter(|(key, _)| white_list.map_or(true, |x| x.contains(key)))
+        .filter(|(key, _)| white_list.is_none_or(|x| x.contains(key)))
         .chunks(chunk_size);
     let mut arrays = frag_chunked
         .into_iter()
@@ -130,7 +130,7 @@ where
         .map(|(barcode, x)| {
             (
                 barcode,
-                count_fragments::<V>(mitochrondrial_dna, &genome_index, x),
+                count_fragments::<V>(mitochrondrial_dna, genome_index, x),
             )
         })
         .collect();
@@ -141,7 +141,7 @@ where
                 panic!("Please sort fragment file by barcodes");
             }
             if q.num_unique_fragment < min_num_fragment {
-                return None;
+                None
             } else {
                 saved_barcodes.push(barcode);
                 qc.push(q);
@@ -178,37 +178,22 @@ where
                 match f.strand().unwrap() {
                     Strand::Reverse => {
                         pos = genome_index.get_position_rev(chrom, (end - 1) as u64);
-                        shift = (-size).try_into().expect(
-                            format!(
-                                "cannot convert size {} to {}",
+                        shift = (-size).try_into().unwrap_or_else(|_| panic!("cannot convert size {} to {}",
                                 -size,
-                                std::any::type_name::<V>()
-                            )
-                            .as_str(),
-                        );
+                                std::any::type_name::<V>()));
                     }
                     Strand::Forward => {
                         pos = genome_index.get_position_rev(chrom, start as u64);
-                        shift = size.try_into().expect(
-                            format!(
-                                "cannot convert size {} to {}",
+                        shift = size.try_into().unwrap_or_else(|_| panic!("cannot convert size {} to {}",
                                 size,
-                                std::any::type_name::<V>()
-                            )
-                            .as_str(),
-                        );
+                                std::any::type_name::<V>()));
                     }
                 }
             } else {
                 pos = genome_index.get_position_rev(chrom, start as u64);
-                shift = size.try_into().expect(
-                    format!(
-                        "cannot convert size {} to {}",
+                shift = size.try_into().unwrap_or_else(|_| panic!("cannot convert size {} to {}",
                         size,
-                        std::any::type_name::<V>()
-                    )
-                    .as_str(),
-                );
+                        std::any::type_name::<V>()));
             }
             values.push((pos, shift));
         }
@@ -354,7 +339,7 @@ where
                         }
                     })
                     .collect::<Vec<_>>();
-                count.sort_by(|x, y| x.0.cmp(&y.0));
+                count.sort_by_key(|x| x.0);
                 (qc, count)
             })
             .unzip();
@@ -377,7 +362,7 @@ where
     let chunked_values = values.chunk_by(|x| x.0.clone());
     let chunked_values = chunked_values
         .into_iter()
-        .filter(|(key, _)| white_list.map_or(true, |x| x.contains(key)))
+        .filter(|(key, _)| white_list.is_none_or(|x| x.contains(key)))
         .progress_with(spinner)
         .chunks(chunk_size);
     let arrays = chunked_values.into_iter().map(|chunk| {

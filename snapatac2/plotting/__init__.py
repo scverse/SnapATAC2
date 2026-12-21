@@ -1,20 +1,29 @@
 from __future__ import annotations
 
-import numpy as np
 import logging
 
+import numpy as np
+
 import snapatac2
-from snapatac2._snapatac2 import AnnData, AnnDataSet
-from snapatac2.tools._misc import aggregate_X
-from snapatac2._utils import find_elbow, is_anndata
-from ._base import render_plot, heatmap, kde2d, scatter, scatter3d
-from ._network import network_scores, network_edge_stat
 import snapatac2._snapatac2 as internal
+from snapatac2._snapatac2 import AnnData, AnnDataSet
+from snapatac2._utils import find_elbow, is_anndata
+from snapatac2.tools._misc import aggregate_X
+
+from ._base import heatmap, kde2d, render_plot, scatter, scatter3d
+from ._network import network_edge_stat, network_scores
 
 __all__ = [
-    'tsse', 'frag_size_distr', 'umap', 'network_scores', 'spectral_eigenvalues',
-    'regions', 'motif_enrichment', 'coverage'
+    "coverage",
+    "frag_size_distr",
+    "motif_enrichment",
+    "network_scores",
+    "regions",
+    "spectral_eigenvalues",
+    "tsse",
+    "umap",
 ]
+
 
 def valid_cells(
     values,
@@ -85,13 +94,14 @@ def valid_cells(
 
     return render_plot(fig, width, height, **kwargs)
 
+
 def tsse(
     adata: AnnData,
     min_fragment: int = 500,
     width: int = 500,
     height: int = 400,
     **kwargs,
-) -> 'plotly.graph_objects.Figure' | None:
+) -> plotly.graph_objects.Figure | None:
     """Plot TSS enrichment against unique fragment counts.
 
     Use this function after computing TSS enrichment scores to assess cell
@@ -141,7 +151,9 @@ def tsse(
     >>> fig.update_layout(title="TSS enrichment")
     """
     if "tsse" not in adata.obs:
-        raise ValueError("TSS enrichment score is not computed, please run `metrics.tsse` first.")
+        raise ValueError(
+            "TSS enrichment score is not computed, please run `metrics.tsse` first."
+        )
 
     selected_cells = np.where(adata.obs["n_fragment"] >= min_fragment)[0]
     x = adata.obs["n_fragment"].to_numpy()[selected_cells]
@@ -155,12 +167,13 @@ def tsse(
 
     return render_plot(fig, width, height, **kwargs)
 
+
 def frag_size_distr(
     adata: AnnData | np.ndarray,
     use_rep: str = "frag_size_distr",
     max_recorded_size: int = 1000,
     **kwargs,
-) -> 'plotly.graph_objects.Figure' | None:
+) -> plotly.graph_objects.Figure | None:
     """Plot the fragment size distribution.
 
     Use this function to inspect nucleosome banding from either an AnnData
@@ -206,21 +219,24 @@ def frag_size_distr(
     if is_anndata(adata):
         if use_rep not in adata.uns or len(adata.uns[use_rep]) <= max_recorded_size:
             logging.info("Computing fragment size distribution...")
-            snapatac2.metrics.frag_size_distr(adata, add_key=use_rep, max_recorded_size=max_recorded_size)
+            snapatac2.metrics.frag_size_distr(
+                adata, add_key=use_rep, max_recorded_size=max_recorded_size
+            )
         data = adata.uns[use_rep]
     else:
         data = adata
-    data = data[:max_recorded_size+1]
+    data = data[: max_recorded_size + 1]
 
     x, y = zip(*enumerate(data))
     # Make a line plot
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=x[1:], y=y[1:], mode='lines'))
+    fig.add_trace(go.Scatter(x=x[1:], y=y[1:], mode="lines"))
     fig.update_layout(
         xaxis_title="Fragment size",
         yaxis_title="Count",
     )
     return render_plot(fig, **kwargs)
+
 
 def spectral_eigenvalues(
     adata: AnnData,
@@ -229,7 +245,7 @@ def spectral_eigenvalues(
     show: bool = True,
     interactive: bool = True,
     out_file: str | None = None,
-) -> 'plotly.graph_objects.Figure' | None:
+) -> plotly.graph_objects.Figure | None:
     """Plot spectral embedding eigenvalues and mark the elbow.
 
     Use this function after spectral decomposition to choose the number of
@@ -273,19 +289,23 @@ def spectral_eigenvalues(
     >>> fig = snap.pl.spectral_eigenvalues(adata, show=False)
     >>> fig.update_layout(title="Spectral eigenvalues")
     """
- 
-    import plotly.express as px
+
     import pandas as pd
+    import plotly.express as px
 
     data = adata.uns["spectral_eigenvalue"]
 
-    df = pd.DataFrame({"Component": map(str, range(1, data.shape[0] + 1)), "Eigenvalue": data})
+    df = pd.DataFrame({
+        "Component": map(str, range(1, data.shape[0] + 1)),
+        "Eigenvalue": data,
+    })
     fig = px.scatter(df, x="Component", y="Eigenvalue", template="plotly_white")
     n = find_elbow(data)
     adata.uns["num_eigen"] = n
     fig.add_vline(x=n)
 
     return render_plot(fig, width, height, interactive, show, out_file)
+
 
 def regions(
     adata: AnnData | AnnDataSet,
@@ -296,7 +316,7 @@ def regions(
     show: bool = True,
     interactive: bool = True,
     out_file: str | None = None,
-) -> 'plotly.graph_objects.Figure' | None:
+) -> plotly.graph_objects.Figure | None:
     """Plot grouped accessibility over selected peak regions.
 
     Use this function to compare normalized accessibility across groups for a
@@ -344,8 +364,8 @@ def regions(
     >>> fig = snap.pl.regions(adata, groupby="cell_type", peaks=peaks, show=False)
     >>> fig.update_layout(title="Grouped accessibility")
     """
-    import polars as pl
     import plotly.graph_objects as go
+    import polars as pl
 
     peaks = np.concatenate([[x for x in p] for p in peaks.values()])
     n = len(peaks)
@@ -367,17 +387,18 @@ def regions(
         x=count.columns,
         y=peaks,
         z=mat,
-        type='heatmap',
-        colorscale='Viridis',
-        colorbar={ "title": "log2(1 + RPKM)" },
+        type="heatmap",
+        colorscale="Viridis",
+        colorbar={"title": "log2(1 + RPKM)"},
     )
     data = [trace]
     layout = {
-        "yaxis": { "visible": False, "autorange": "reversed" },
-        "xaxis": { "title": groupby },
+        "yaxis": {"visible": False, "autorange": "reversed"},
+        "xaxis": {"title": groupby},
     }
     fig = go.Figure(data=data, layout=layout)
     return render_plot(fig, width, height, interactive, show, out_file)
+
 
 def umap(
     adata: AnnData | np.ndarray,
@@ -387,7 +408,7 @@ def umap(
     marker_opacity: float = 1,
     sample_size: int | None = None,
     **kwargs,
-) -> 'plotly.graph_objects.Figure' | None:
+) -> plotly.graph_objects.Figure | None:
     """Plot a two- or three-dimensional UMAP embedding.
 
     Use this function to visualize cells from ``adata.obsm[use_rep]`` or from a
@@ -444,11 +465,12 @@ def umap(
     else:
         groups = color
         color = "color"
-    
+
     if sample_size is not None and embedding.shape[0] > sample_size:
         idx = np.random.choice(embedding.shape[0], sample_size, replace=False)
         embedding = embedding[idx, :]
-        if groups is not None: groups = groups[idx]
+        if groups is not None:
+            groups = groups[idx]
 
     if groups is not None:
         idx = index_natsorted(groups)
@@ -457,23 +479,42 @@ def umap(
 
     if marker_size is None:
         num_points = embedding.shape[0]
-        marker_size = (1000 / num_points)**(1/3) * 3
+        marker_size = (1000 / num_points) ** (1 / 3) * 3
 
     if embedding.shape[1] >= 3:
-        return scatter3d(embedding[:, 0], embedding[:, 1], embedding[:, 2], color=groups,
-            x_label="UMAP-1", y_label="UMAP-2", z_label="UMAP-3", color_label=color,
-            marker_size=marker_size, marker_opacity=marker_opacity, **kwargs)
+        return scatter3d(
+            embedding[:, 0],
+            embedding[:, 1],
+            embedding[:, 2],
+            color=groups,
+            x_label="UMAP-1",
+            y_label="UMAP-2",
+            z_label="UMAP-3",
+            color_label=color,
+            marker_size=marker_size,
+            marker_opacity=marker_opacity,
+            **kwargs,
+        )
     else:
-        return scatter(embedding[:, 0], embedding[:, 1], color=groups,
-            x_label="UMAP-1", y_label="UMAP-2", color_label=color,
-            marker_size=marker_size, marker_opacity=marker_opacity, **kwargs)
+        return scatter(
+            embedding[:, 0],
+            embedding[:, 1],
+            color=groups,
+            x_label="UMAP-1",
+            y_label="UMAP-2",
+            color_label=color,
+            marker_size=marker_size,
+            marker_opacity=marker_opacity,
+            **kwargs,
+        )
+
 
 def motif_enrichment(
-    enrichment: list(str, 'pl.DataFrame'),
+    enrichment: list(str, "pl.DataFrame"),
     min_log_fc: float = 1,
     max_fdr: float = 0.01,
     **kwargs,
-) -> 'plotly.graph_objects.Figure' | None:
+) -> plotly.graph_objects.Figure | None:
     """Plot motif enrichment scores across groups.
 
     Use this function to summarize motif enrichment tables returned for multiple
@@ -522,19 +563,19 @@ def motif_enrichment(
     >>> fig = snap.pl.motif_enrichment(enrichment, show=False)
     >>> fig.update_layout(title="Motif enrichment")
     """
- 
+
     import pandas as pd
-    
-    fc = np.vstack([df['log2(fold change)'] for df in enrichment.values()])
+
+    fc = np.vstack([df["log2(fold change)"] for df in enrichment.values()])
     filter1 = np.apply_along_axis(lambda x: np.any(np.abs(x) >= min_log_fc), 0, fc)
-    
-    fdr = np.vstack([df['adjusted p-value'] for df in enrichment.values()])
+
+    fdr = np.vstack([df["adjusted p-value"] for df in enrichment.values()])
     filter2 = np.apply_along_axis(lambda x: np.any(x <= max_fdr), 0, fdr)
 
     passed = np.logical_and(filter1, filter2)
-    
+
     sign = np.sign(fc[:, passed])
-    pvals = np.vstack([df['p-value'].to_numpy()[passed] for df in enrichment.values()])
+    pvals = np.vstack([df["p-value"].to_numpy()[passed] for df in enrichment.values()])
     minval = np.min(pvals[np.nonzero(pvals)])
     pvals = np.clip(pvals, minval, None)
     pvals = sign * np.log(-np.log10(pvals))
@@ -542,16 +583,17 @@ def motif_enrichment(
     df = pd.DataFrame(
         pvals.T,
         columns=list(enrichment.keys()),
-        index=next(iter(enrichment.values()))['id'].to_numpy()[passed],
+        index=next(iter(enrichment.values()))["id"].to_numpy()[passed],
     )
-      
+
     return heatmap(
         df.to_numpy(),
         row_names=df.index,
         column_names=df.columns,
-        colorscale='RdBu_r',
+        colorscale="RdBu_r",
         **kwargs,
     )
+
 
 def coverage(
     adata: AnnData,
@@ -629,7 +671,8 @@ def coverage(
 
     n_tracks, n_points = signal_values.shape
     fig, axes = plt.subplots(
-        n_tracks, 1,
+        n_tracks,
+        1,
         figsize=[width, n_tracks * height_per_track],
         sharex=True,
         constrained_layout=True,
@@ -643,10 +686,10 @@ def coverage(
 
     cmap = plt.get_cmap("tab10")
     for i, (ax, signal) in enumerate(zip(axes, signal_values)):
-        color = cmap(i % 10)   # cycle through colors if >10 tracks
+        color = cmap(i % 10)  # cycle through colors if >10 tracks
         ax.fill_between(range(n_points), 0, signal, color=color)
         ax.set_title(track_names[i], fontsize=7)
-        ax.spines[['top', 'right']].set_visible(False)
+        ax.spines[["top", "right"]].set_visible(False)
         ax.set_ylim(0, global_max)
 
     axes[-1].set_xticks([0, n_points - 1])
@@ -658,4 +701,4 @@ def coverage(
     if out_file is None:
         plt.show()
     else:
-        plt.savefig(out_file, dpi=300, bbox_inches='tight')
+        plt.savefig(out_file, dpi=300, bbox_inches="tight")

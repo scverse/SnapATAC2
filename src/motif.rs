@@ -523,14 +523,11 @@ impl PyDNAMotifTest {
 #[pyfunction]
 pub(crate) fn read_motifs(filename: &str) -> Vec<PyDNAMotif> {
     let path = Path::new(filename);
-    let mut file = match File::open(&path) {
+    let mut file = match File::open(path) {
         Err(why) => panic!("couldn't open file: {}", why),
         Ok(file) => file,
     };
     let mut s = String::new();
     file.read_to_string(&mut s).unwrap();
-    motif::parse_meme(&s)
-        .into_iter()
-        .map(|x| PyDNAMotif(x))
-        .collect()
+    motif::parse_meme(&s).into_iter().map(PyDNAMotif).collect()
 }

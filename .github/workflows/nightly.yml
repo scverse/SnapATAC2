@@ -11,7 +11,7 @@ jobs:
       NEW_COMMITS: ${{ steps.check-commits.outputs.NEW_COMMITS }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v5.1.0
 
       - name: Get latest commit SHA
         id: get-latest-commit-sha
@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Download wheel files
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v4.3.0
       with:
         path: dist
         pattern: snapatac2-*
@@ -58,7 +58,7 @@ jobs:
         fi
 
     - name: Create nightly release
-      uses: ncipollo/release-action@v1
+      uses: ncipollo/release-action@v1.21.0
       with:
         allowUpdates: true
         tag: nightly

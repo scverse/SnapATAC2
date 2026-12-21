@@ -855,7 +855,7 @@ impl<'a> TSSe<'a> {
         let left_end_sum = counts.iter().take(100).sum::<u64>();
         let right_end_sum = counts.iter().rev().take(100).sum::<u64>();
         let background: f64 = (left_end_sum + right_end_sum) as f64 / 200.0 + 0.1;
-        let tss_count = moving_average(5, &counts)
+        let tss_count = moving_average(5, counts)
             .nth(self.promoters.window_size as usize)
             .unwrap();
         (

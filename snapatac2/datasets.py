@@ -1,15 +1,19 @@
 from __future__ import annotations
 
-from typing import Literal
-from typeguard import typechecked
 from pathlib import Path
-import pooch
+from typing import Literal
 
-from snapatac2._snapatac2 import PyDNAMotif
+import pooch
+from typeguard import typechecked
+
 from snapatac2._datasets_impl import load
+from snapatac2._snapatac2 import PyDNAMotif
+
 
 @typechecked
-def pbmc500(type: Literal['fastq', 'bam', 'fragment'] = 'fragment', downsample: bool = False) -> Path | list[Path]:
+def pbmc500(
+    type: Literal["fastq", "bam", "fragment"] = "fragment", downsample: bool = False
+) -> Path | list[Path]:
     """Fetch the 10x Genomics 500 PBMC scATAC-seq example dataset.
 
     Use this helper to download and cache the fragment, BAM, or FASTQ files for
@@ -47,16 +51,21 @@ def pbmc500(type: Literal['fastq', 'bam', 'fragment'] = 'fragment', downsample: 
     >>> fragment_file.name
     'atac_pbmc_500_downsample.tsv.gz'
     """
-    if type == 'fragment':
-        file = "atac_pbmc_500_downsample.tsv.gz" if downsample else "atac_pbmc_500.tsv.gz"
-        return load('atac_pbmc_500', file=file)
-    elif type == 'bam':
-        return load('atac_pbmc_500', file="atac_pbmc_500.bam")
-    elif type == 'fastq':
-        return load('atac_pbmc_500', file="atac_pbmc_500_fastqs.tar", processor=pooch.Untar())
+    if type == "fragment":
+        file = (
+            "atac_pbmc_500_downsample.tsv.gz" if downsample else "atac_pbmc_500.tsv.gz"
+        )
+        return load("atac_pbmc_500", file=file)
+    elif type == "bam":
+        return load("atac_pbmc_500", file="atac_pbmc_500.bam")
+    elif type == "fastq":
+        return load(
+            "atac_pbmc_500", file="atac_pbmc_500_fastqs.tar", processor=pooch.Untar()
+        )
+
 
 @typechecked
-def pbmc5k(type: Literal['fragment', 'h5ad', 'annotated_h5ad'] = 'fragment') -> Path:
+def pbmc5k(type: Literal["fragment", "h5ad", "annotated_h5ad"] = "fragment") -> Path:
     """Fetch the 10x Genomics 5k PBMC scATAC-seq example dataset.
 
     Use this helper to download and cache a fragments file, a preprocessed h5ad
@@ -90,16 +99,17 @@ def pbmc5k(type: Literal['fragment', 'h5ad', 'annotated_h5ad'] = 'fragment') -> 
     True
     """
     if type == "fragment":
-        return load('atac_pbmc_5k', file="atac_pbmc_5k.tsv.gz")
+        return load("atac_pbmc_5k", file="atac_pbmc_5k.tsv.gz")
     elif type == "h5ad":
-        return load('atac_pbmc_5k', file="atac_pbmc_5k.h5ad")
+        return load("atac_pbmc_5k", file="atac_pbmc_5k.h5ad")
     elif type == "annotated_h5ad":
-        return load('atac_pbmc_5k', file="atac_pbmc_5k_annotated.h5ad")
+        return load("atac_pbmc_5k", file="atac_pbmc_5k_annotated.h5ad")
+
 
 @typechecked
 def pbmc10k_multiome(
-    modality: Literal['ATAC', 'RNA'] = 'RNA',
-    type: Literal['fragment', 'h5ad'] = 'h5ad',
+    modality: Literal["ATAC", "RNA"] = "RNA",
+    type: Literal["fragment", "h5ad"] = "h5ad",
 ) -> Path:
     """Fetch the 10x Genomics 10k PBMC multiome example dataset.
 
@@ -134,13 +144,14 @@ def pbmc10k_multiome(
     >>> atac_file.suffix == rna_file.suffix == ".h5ad"
     True
     """
-    if modality == 'RNA':
-        return load('pbmc_10k_multiome', file="10x-Multiome-Pbmc10k-RNA.h5ad")
-    elif modality == 'ATAC':
-        if type == 'fragment':
-            return load('pbmc_10k_multiome', file="pbmc_10k_atac.tsv.gz")
+    if modality == "RNA":
+        return load("pbmc_10k_multiome", file="10x-Multiome-Pbmc10k-RNA.h5ad")
+    elif modality == "ATAC":
+        if type == "fragment":
+            return load("pbmc_10k_multiome", file="pbmc_10k_atac.tsv.gz")
         else:
-            return load('pbmc_10k_multiome', file="10x-Multiome-Pbmc10k-ATAC.h5ad")
+            return load("pbmc_10k_multiome", file="10x-Multiome-Pbmc10k-ATAC.h5ad")
+
 
 def colon() -> list[tuple[str, Path]]:
     """Fetch five transverse colon scATAC-seq fragment datasets.
@@ -164,8 +175,11 @@ def colon() -> list[tuple[str, Path]]:
     >>> isinstance(name, str) and fragment_file.exists()
     True
     """
-    files = load('colon_transverse', file="colon_transverse.tar", processor=pooch.Untar())
+    files = load(
+        "colon_transverse", file="colon_transverse.tar", processor=pooch.Untar()
+    )
     return [(f.name.split("_rep1_fragments")[0], f) for f in files]
+
 
 def cre_HEA() -> Path:
     """Fetch the curated human colon cis-regulatory element BED file.
@@ -185,7 +199,8 @@ def cre_HEA() -> Path:
     >>> cre_file.name
     'HEA_cCRE.bed.gz'
     """
-    return load('HEA_cCRE', file="HEA_cCRE.bed.gz")
+    return load("HEA_cCRE", file="HEA_cCRE.bed.gz")
+
 
 def cis_bp(unique: bool = True) -> list[PyDNAMotif]:
     """Fetch CIS-BP transcription factor motifs for motif analysis.
@@ -222,20 +237,21 @@ def cis_bp(unique: bool = True) -> list[PyDNAMotif]:
     >>> len(motifs) > 0
     True
     """
-    motifs = load('cisBP_human')
+    motifs = load("cisBP_human")
     for motif in motifs:
-        motif.name = motif.id.split('+')[0]
+        motif.name = motif.id.split("+")[0]
     if unique:
         unique_motifs = {}
         for motif in motifs:
             name = motif.name
             if (
-                    name not in unique_motifs or 
-                    unique_motifs[name].info_content() < motif.info_content()
-               ):
-               unique_motifs[name] = motif
+                name not in unique_motifs
+                or unique_motifs[name].info_content() < motif.info_content()
+            ):
+                unique_motifs[name] = motif
         motifs = list(unique_motifs.values())
     return motifs
+
 
 def Meuleman_2020() -> list[PyDNAMotif]:
     """Fetch grouped transcription factor motifs from Meuleman 2020.
@@ -260,8 +276,8 @@ def Meuleman_2020() -> list[PyDNAMotif]:
     >>> hasattr(motifs[0], "family")
     True
     """
-    motifs = load('Meuleman_2020')
+    motifs = load("Meuleman_2020")
     for motif in motifs:
-        motif.name = motif.id.split('_')[0]
-        motif.family = motif.id.split('+')[-1]
+        motif.name = motif.id.split("_")[0]
+        motif.family = motif.id.split("+")[-1]
     return motifs

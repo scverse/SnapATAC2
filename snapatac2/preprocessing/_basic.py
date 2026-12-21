@@ -1,19 +1,26 @@
 from __future__ import annotations
 
-from typing import Literal
+import logging
 from pathlib import Path
+from typing import Literal
+
 import numpy as np
 from anndata import AnnData
-import logging
 
 import snapatac2
 import snapatac2._snapatac2 as internal
 from snapatac2.genome import Genome
 from snapatac2.preprocessing._cell_calling import filter_cellular_barcodes_ordmag
 
-__all__ = [ 'add_tile_matrix', 'make_peak_matrix', 'make_gene_matrix',
-           'call_cells', 'filter_cells', 'select_features',
+__all__ = [
+    "add_tile_matrix",
+    "call_cells",
+    "filter_cells",
+    "make_gene_matrix",
+    "make_peak_matrix",
+    "select_features",
 ]
+
 
 def add_tile_matrix(
     adata: internal.AnnData | list[internal.AnnData],
@@ -24,11 +31,13 @@ def add_tile_matrix(
     exclude_chroms: list[str] | str | None = ["chrM", "chrY", "M", "Y"],
     min_frag_size: int | None = None,
     max_frag_size: int | None = None,
-    counting_strategy: Literal['fragment', 'insertion', 'paired-insertion'] = 'paired-insertion',
-    value_type: Literal['target', 'total', 'fraction'] = 'target',
-    summary_type: Literal['sum', 'mean'] = 'sum',
+    counting_strategy: Literal[
+        "fragment", "insertion", "paired-insertion"
+    ] = "paired-insertion",
+    value_type: Literal["target", "total", "fraction"] = "target",
+    summary_type: Literal["sum", "mean"] = "sum",
     file: Path | None = None,
-    backend: Literal['hdf5'] = 'hdf5',
+    backend: Literal["hdf5"] = "hdf5",
     n_jobs: int = 8,
 ) -> internal.AnnData | None:
     """Generate a cell-by-genomic-bin count matrix.
@@ -107,7 +116,7 @@ def add_tile_matrix(
     n_jobs
         Number of parallel jobs to use when `adata` is a list. If `n_jobs=-1`,
         all CPUs are used.
-    
+
     Returns
     -------
     AnnData | ad.AnnData | None
@@ -137,8 +146,20 @@ def add_tile_matrix(
     ... )
     >>> print(data.shape)
     """
+
     def fun(data, out):
-        internal.mk_tile_matrix(data, bin_size, chunk_size, counting_strategy, value_type, summary_type, exclude_chroms, min_frag_size, max_frag_size, out)
+        internal.mk_tile_matrix(
+            data,
+            bin_size,
+            chunk_size,
+            counting_strategy,
+            value_type,
+            summary_type,
+            exclude_chroms,
+            min_frag_size,
+            max_frag_size,
+            out,
+        )
 
     if isinstance(exclude_chroms, str):
         exclude_chroms = [exclude_chroms]
@@ -163,21 +184,24 @@ def add_tile_matrix(
         fun(adata, out)
         return out
 
+
 def make_peak_matrix(
     adata: internal.AnnData | internal.AnnDataSet,
     *,
     use_rep: str | list[str] | None = None,
     inplace: bool = False,
     file: Path | None = None,
-    backend: Literal['hdf5'] = 'hdf5',
+    backend: Literal["hdf5"] = "hdf5",
     peak_file: Path | None = None,
     chunk_size: int = 500,
     use_x: bool = False,
     min_frag_size: int | None = None,
     max_frag_size: int | None = None,
-    counting_strategy: Literal['fragment', 'insertion', 'paired-insertion'] = 'paired-insertion',
-    value_type: Literal['target', 'total', 'fraction'] = 'target',
-    summary_type: Literal['sum', 'mean'] = 'sum',
+    counting_strategy: Literal[
+        "fragment", "insertion", "paired-insertion"
+    ] = "paired-insertion",
+    value_type: Literal["target", "total", "fraction"] = "target",
+    summary_type: Literal["sum", "mean"] = "sum",
 ) -> internal.AnnData:
     """Generate a cell-by-peak count matrix.
 
@@ -285,7 +309,7 @@ def make_peak_matrix(
     import gzip
 
     if peak_file is not None and use_rep is not None:
-        raise RuntimeError("'peak_file' and 'use_rep' cannot be both set") 
+        raise RuntimeError("'peak_file' and 'use_rep' cannot be both set")
 
     if use_rep is None and peak_file is None:
         use_rep = "peaks"
@@ -298,10 +322,10 @@ def make_peak_matrix(
 
     if peak_file is not None:
         if Path(peak_file).suffix == ".gz":
-            with gzip.open(peak_file, 'rt') as f:
+            with gzip.open(peak_file, "rt") as f:
                 peaks = [line.strip() for line in f]
         else:
-            with open(peak_file, 'r') as f:
+            with open(peak_file, "r") as f:
                 peaks = [line.strip() for line in f]
 
     if inplace:
@@ -313,8 +337,20 @@ def make_peak_matrix(
             out = AnnData(obs=adata.obs[:])
     else:
         out = internal.AnnData(filename=file, backend=backend, obs=adata.obs[:])
-    internal.mk_peak_matrix(adata, peaks, chunk_size, use_x, counting_strategy, value_type, summary_type, min_frag_size, max_frag_size, out)
+    internal.mk_peak_matrix(
+        adata,
+        peaks,
+        chunk_size,
+        use_x,
+        counting_strategy,
+        value_type,
+        summary_type,
+        min_frag_size,
+        max_frag_size,
+        out,
+    )
     return out
+
 
 def make_gene_matrix(
     adata: internal.AnnData | internal.AnnDataSet,
@@ -322,10 +358,10 @@ def make_gene_matrix(
     *,
     inplace: bool = False,
     file: Path | None = None,
-    backend: Literal['hdf5'] | None = 'hdf5',
+    backend: Literal["hdf5"] | None = "hdf5",
     chunk_size: int = 500,
     use_x: bool = False,
-    id_type: Literal['gene', 'transcript'] = "gene",
+    id_type: Literal["gene", "transcript"] = "gene",
     upstream: int = 2000,
     downstream: int = 0,
     include_gene_body: bool = True,
@@ -335,7 +371,9 @@ def make_gene_matrix(
     gene_id_key: str = "gene_id",
     min_frag_size: int | None = None,
     max_frag_size: int | None = None,
-    counting_strategy: Literal['fragment', 'insertion', 'paired-insertion'] = 'paired-insertion',
+    counting_strategy: Literal[
+        "fragment", "insertion", "paired-insertion"
+    ] = "paired-insertion",
 ) -> internal.AnnData:
     """Generate a cell-by-gene activity matrix.
 
@@ -460,11 +498,26 @@ def make_gene_matrix(
             out = AnnData(obs=adata.obs[:])
     else:
         out = internal.AnnData(filename=file, backend=backend, obs=adata.obs[:])
-    internal.mk_gene_matrix(adata, gene_anno, chunk_size, use_x, id_type,
-        upstream, downstream, include_gene_body,
-        transcript_name_key, transcript_id_key, gene_name_key, gene_id_key,
-        counting_strategy, min_frag_size, max_frag_size, out)
+    internal.mk_gene_matrix(
+        adata,
+        gene_anno,
+        chunk_size,
+        use_x,
+        id_type,
+        upstream,
+        downstream,
+        include_gene_body,
+        transcript_name_key,
+        transcript_id_key,
+        gene_name_key,
+        gene_id_key,
+        counting_strategy,
+        min_frag_size,
+        max_frag_size,
+        out,
+    )
     return out
+
 
 def call_cells(
     data: internal.AnnData | list[internal.AnnData],
@@ -547,6 +600,7 @@ def call_cells(
     else:
         return selected_cells
 
+
 def filter_cells(
     data: internal.AnnData | list[internal.AnnData],
     min_counts: int | None = 1000,
@@ -625,7 +679,9 @@ def filter_cells(
     if isinstance(data, list):
         result = snapatac2._utils.anndata_par(
             data,
-            lambda x: filter_cells(x, min_counts, min_tsse, max_counts, max_tsse, inplace=inplace),
+            lambda x: filter_cells(
+                x, min_counts, min_tsse, max_counts, max_tsse, inplace=inplace
+            ),
             n_jobs=n_jobs,
         )
         if inplace:
@@ -634,10 +690,14 @@ def filter_cells(
             return result
 
     selected_cells = True
-    if min_counts: selected_cells &= data.obs["n_fragment"] >= min_counts
-    if max_counts: selected_cells &= data.obs["n_fragment"] <= max_counts
-    if min_tsse: selected_cells &= data.obs["tsse"] >= min_tsse
-    if max_tsse: selected_cells &= data.obs["tsse"] <= max_tsse
+    if min_counts:
+        selected_cells &= data.obs["n_fragment"] >= min_counts
+    if max_counts:
+        selected_cells &= data.obs["n_fragment"] <= max_counts
+    if min_tsse:
+        selected_cells &= data.obs["tsse"] >= min_tsse
+    if max_tsse:
+        selected_cells &= data.obs["tsse"] <= max_tsse
 
     selected_cells = np.flatnonzero(selected_cells)
     if inplace:
@@ -647,6 +707,7 @@ def filter_cells(
             data._inplace_subset_obs(selected_cells)
     else:
         return selected_cells
+
 
 def _find_most_accessible_features(
     feature_count,
@@ -662,9 +723,10 @@ def _find_most_accessible_features(
     n = idx.size
     n_lower = int(filter_lower_quantile * n)
     n_upper = int(filter_upper_quantile * n)
-    idx = idx[n_lower:n-n_upper]
+    idx = idx[n_lower : n - n_upper]
     return idx[::-1][:total_features]
- 
+
+
 def select_features(
     adata: internal.AnnData | internal.AnnDataSet | list[internal.AnnData],
     n_features: int = 500000,
@@ -745,7 +807,7 @@ def select_features(
         Number of parallel jobs to use when `adata` is a list.
     verbose
         Whether to print progress messages.
-    
+
     Returns
     -------
     np.ndarray | list[np.ndarray] | None:
@@ -770,9 +832,17 @@ def select_features(
     if isinstance(adata, list):
         result = snapatac2._utils.anndata_par(
             adata,
-            lambda x: select_features(x, n_features, filter_lower_quantile,
-                                      filter_upper_quantile, whitelist,
-                                      blacklist, max_iter, inplace, verbose=False),
+            lambda x: select_features(
+                x,
+                n_features,
+                filter_lower_quantile,
+                filter_upper_quantile,
+                whitelist,
+                blacklist,
+                max_iter,
+                inplace,
+                verbose=False,
+            ),
             n_jobs=n_jobs,
         )
         if inplace:
@@ -782,21 +852,26 @@ def select_features(
 
     count = np.zeros(adata.shape[1])
     for batch, _, _ in adata.chunked_X(2000):
-        count += np.ravel(batch.sum(axis = 0))
+        count += np.ravel(batch.sum(axis=0))
     if inplace:
-        adata.var['count'] = count
+        adata.var["count"] = count
 
     selected_features = _find_most_accessible_features(
-        count, filter_lower_quantile, filter_upper_quantile, n_features)
+        count, filter_lower_quantile, filter_upper_quantile, n_features
+    )
 
     if blacklist is not None:
         blacklist = np.array(internal.intersect_bed(adata.var_names, str(blacklist)))
-        selected_features = selected_features[np.logical_not(blacklist[selected_features])]
+        selected_features = selected_features[
+            np.logical_not(blacklist[selected_features])
+        ]
 
     # Iteratively select features
     iter = 1
     while iter < max_iter:
-        embedding = snapatac2.tl.spectral(adata, features=selected_features, inplace=False)[1]
+        embedding = snapatac2.tl.spectral(
+            adata, features=selected_features, inplace=False
+        )[1]
         clusters = snapatac2.tl.leiden(snapatac2.pp.knn(embedding, inplace=False))
         rpm = snapatac2.tl.aggregate_X(adata, groupby=clusters).X
         var = np.var(np.log(rpm + 1), axis=0)
@@ -804,7 +879,9 @@ def select_features(
 
         # Apply blacklist to the result
         if blacklist is not None:
-            selected_features = selected_features[np.logical_not(blacklist[selected_features])]
+            selected_features = selected_features[
+                np.logical_not(blacklist[selected_features])
+            ]
         iter += 1
 
     result = np.zeros(adata.shape[1], dtype=bool)
@@ -815,7 +892,7 @@ def select_features(
         whitelist = np.array(internal.intersect_bed(adata.var_names, str(whitelist)))
         whitelist &= count != 0
         result |= whitelist
-    
+
     if verbose:
         logging.info(f"Selected {result.sum()} features.")
 

@@ -44,7 +44,7 @@ impl FragmentQC {
         if self
             .mitochondrion
             .as_ref()
-            .map_or(true, |mito| !mito.contains(fragment.chrom()))
+            .is_none_or(|mito| !mito.contains(fragment.chrom()))
         {
             if size < 147 {
                 self.num_frag_nfr += 1;
@@ -155,7 +155,7 @@ pub fn make_fragment_file<P1: AsRef<Path>, P2: AsRef<Path>, P3: AsRef<Path>>(
         },
     };
 
-    let mut reader = bam::io::reader::Builder::default().build_from_path(bam_file)?;
+    let mut reader = bam::io::reader::Builder.build_from_path(bam_file)?;
 
     let header = match source {
         Some("10x") => {

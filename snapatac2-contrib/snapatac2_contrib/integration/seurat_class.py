@@ -2,23 +2,24 @@ import pathlib
 from collections import OrderedDict
 
 import anndata
+import anndata as ad
 import joblib
 import numpy as np
 import pandas as pd
 import pynndescent
+import scanpy as sc
 from scipy.cluster.hierarchy import linkage
 from scipy.sparse import issparse
 from scipy.stats import zscore
-import scanpy as sc
-import anndata as ad
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import OneHotEncoder, normalize
 
 from .cca import cca, lsi_cca
 
+
 def scanpy_PCA_plus(
-        a: ad.AnnData, n_comps: int,
-        weight_by_var: bool = True, **kwargs) -> None:
+    a: ad.AnnData, n_comps: int, weight_by_var: bool = True, **kwargs
+) -> None:
     """
     Ref:
     https://github.com/satijalab/seurat/blob/1549dcb3075eaeac01c925c4b4bb73c73450fc50/R/dimensional_reduction.R#L897
@@ -28,16 +29,16 @@ def scanpy_PCA_plus(
     key_uns = "pca"
     if not weight_by_var:
         print("Normalize PCA by diving the singluar values.")
-        sdev = np.sqrt(a.uns[key_uns]['variance'])
+        sdev = np.sqrt(a.uns[key_uns]["variance"])
         singular_values = sdev * np.sqrt(a.shape[0] - 1)
         old_X_pca = a.obsm[key_obsm]
         new_X_pca = old_X_pca / singular_values
         a.obsm[key_obsm] = new_X_pca
         a.obsm[f"scanpy_{key_obsm}"] = old_X_pca
-        a.uns[key_uns]['singular_values'] = singular_values
+        a.uns[key_uns]["singular_values"] = singular_values
     else:
         print("Keep the scanpy default PCA, i.e., weighted by variance of PCs.")
-    return None
+
 
 def find_neighbor(cc1, cc2, k, random_state=0, n_jobs=-1):
     """
@@ -68,7 +69,7 @@ def find_neighbor(cc1, cc2, k, random_state=0, n_jobs=-1):
         parallel_batch_queries=True,
         n_jobs=n_jobs,
     )
-    G11 = index.neighbor_graph[0][:, 1: k + 1]
+    G11 = index.neighbor_graph[0][:, 1 : k + 1]
     G21 = index.query(cc2, k=k)[0]
     index = pynndescent.NNDescent(
         cc2,
@@ -78,7 +79,7 @@ def find_neighbor(cc1, cc2, k, random_state=0, n_jobs=-1):
         parallel_batch_queries=True,
         n_jobs=n_jobs,
     )
-    G22 = index.neighbor_graph[0][:, 1: k + 1]
+    G22 = index.neighbor_graph[0][:, 1 : k + 1]
     G12 = index.query(cc1, k=k)[0]
     return G11, G12, G21, G22
 
@@ -193,15 +194,15 @@ def score_anchor(
 
     if k_local:
         # if k_local is not None, then use local KNN to adjust the score
-        share_nn = np.array(
-            [len(set(Gp1[i]).intersection(G11[i, :k_local])) for i in range(len(Gp1))]
-        )
+        share_nn = np.array([
+            len(set(Gp1[i]).intersection(G11[i, :k_local])) for i in range(len(Gp1))
+        ])
         tmp = [share_nn[xx] for xx in anchor_df["x1"].values]
         anchor_df["score_local1"] = min_max(tmp)
 
-        share_nn = np.array(
-            [len(set(Gp2[i]).intersection(G22[i, :k_local])) for i in range(len(Gp2))]
-        )
+        share_nn = np.array([
+            len(set(Gp2[i]).intersection(G22[i, :k_local])) for i in range(len(Gp2))
+        ])
         tmp = [share_nn[xx] for xx in anchor_df["x2"].values]
         anchor_df["score_local2"] = min_max(tmp)
 
@@ -390,8 +391,9 @@ class SeuratIntegration:
             U = normalize(U, axis=1)
             V = normalize(V, axis=1)
             print("4. find MNN of U and V to get anchors.")
-            _k = max(_temp for _temp
-                    in [k_anchor, k_local, k_score] if _temp is not None)
+            _k = max(
+                _temp for _temp in [k_anchor, k_local, k_score] if _temp is not None
+            )
             _k = min(min_sample - 2, _k)
             print(f"Find Anchors using k={_k}")
             G11, G12, G21, G22, raw_anchors = (
@@ -466,7 +468,7 @@ class SeuratIntegration:
                 random_state=random_state,
                 n_jobs=-1,
             )
-            G11 = index.neighbor_graph[0][:, 1: k + 1]
+            G11 = index.neighbor_graph[0][:, 1 : k + 1]
             G21 = index.query(V, k=k)[0]
 
             # project adata1 to adata2
@@ -483,7 +485,7 @@ class SeuratIntegration:
                 random_state=random_state,
                 n_jobs=-1,
             )
-            G22 = index.neighbor_graph[0][:, 1: k + 1]
+            G22 = index.neighbor_graph[0][:, 1 : k + 1]
             G12 = index.query(U, k=k)[0]
 
             raw_anchors = find_mnn(G12, G21, k_anchor)
@@ -500,7 +502,8 @@ class SeuratIntegration:
             k_score=k_score,
             k_local=k_local,
             Gp1=self.local_knn[i],
-            Gp2=self.local_knn[j])
+            Gp2=self.local_knn[j],
+        )
         return anchor_df
 
     def find_anchor(
@@ -667,7 +670,6 @@ class SeuratIntegration:
                 print(
                     f"Identified {len(self.anchor[i, j])} anchors between datasets {i} and {j}."
                 )
-        return
 
     def find_nearest_anchor(
         self,
@@ -768,16 +770,14 @@ class SeuratIntegration:
         data_prj = np.zeros(data_qry.shape)
 
         for chunk_start in np.arange(0, data_prj.shape[0], chunk_size):
-            data_prj[chunk_start: (chunk_start + chunk_size)] = data_qry[
-                chunk_start: (chunk_start + chunk_size)
+            data_prj[chunk_start : (chunk_start + chunk_size)] = data_qry[
+                chunk_start : (chunk_start + chunk_size)
             ] + (
-                D[chunk_start: (chunk_start + chunk_size), :, None]
-                * bias[G[chunk_start: (chunk_start + chunk_size)]]
-            ).sum(
-                axis=1
-            )
+                D[chunk_start : (chunk_start + chunk_size), :, None]
+                * bias[G[chunk_start : (chunk_start + chunk_size)]]
+            ).sum(axis=1)
         for i, xx in enumerate(qry):
-            _data = data_prj[cum_qry[i]: cum_qry[i + 1]]
+            _data = data_prj[cum_qry[i] : cum_qry[i + 1]]
             if row_normalize:
                 _data = normalize(_data, axis=1)
             data[xx] = _data
@@ -843,10 +843,12 @@ class SeuratIntegration:
             if row_normalize:
                 corrected = [
                     normalize(adata_list[i].obsm[key_correct], axis=1)
-                    for i in range(self.n_dataset)]
+                    for i in range(self.n_dataset)
+                ]
             else:
                 corrected = [
-                    adata_list[i].obsm[key_correct] for i in range(self.n_dataset)]
+                    adata_list[i].obsm[key_correct] for i in range(self.n_dataset)
+                ]
 
         for xx in self.alignments:
             print(xx)
@@ -879,9 +881,9 @@ class SeuratIntegration:
         """Transfer labels from query to reference space."""
         adata_list = list(self.adata_dict.values())
 
-        data_qry = np.concatenate(
-            [normalize(adata_list[i].obsm[key_dist], axis=1) for i in qry]
-        )
+        data_qry = np.concatenate([
+            normalize(adata_list[i].obsm[key_dist], axis=1) for i in qry
+        ])
         data_qry_index = np.concatenate([adata_list[i].obs_names for i in qry])
 
         anchor, G, D, cum_qry = self.find_nearest_anchor(
@@ -929,9 +931,9 @@ class SeuratIntegration:
 
         bias = label_ref[anchor[:, 0]]
         for chunk_start in np.arange(0, label_qry.shape[0], chunk_size):
-            label_qry[chunk_start: (chunk_start + chunk_size)] = (
-                D[chunk_start: (chunk_start + chunk_size), :, None]
-                * bias[G[chunk_start: (chunk_start + chunk_size)]]
+            label_qry[chunk_start : (chunk_start + chunk_size)] = (
+                D[chunk_start : (chunk_start + chunk_size), :, None]
+                * bias[G[chunk_start : (chunk_start + chunk_size)]]
             ).sum(axis=1)
 
         # these column names might be duplicated
@@ -965,9 +967,7 @@ class SeuratIntegration:
             with open(f"{adata_dir}/order.txt", "w") as f:
                 for k, v in self.adata_dict.items():
                     for col, val in v.obs.items():
-                        if val.dtype == "O":
-                            v.obs[col] = val.fillna("nan").astype(str)
-                        elif val.dtype == "category":
+                        if val.dtype == "O" or val.dtype == "category":
                             v.obs[col] = val.fillna("nan").astype(str)
                         else:
                             pass
@@ -985,7 +985,6 @@ class SeuratIntegration:
             self.mutual_knn = {}
 
         joblib.dump(self, f"{output_path}/model.lib")
-        return
 
     @classmethod
     def load(cls, input_path):
@@ -1012,4 +1011,3 @@ class SeuratIntegration:
         for key, df in transfer_results.items():
             adata.obs[key + new_label_suffix] = adata.obs[key].copy()
             adata.obs.loc[df.index, key + new_label_suffix] = df.idxmax(axis=1).values
-        return

@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from pathlib import Path
-from snapatac2._snapatac2 import AnnData, AnnDataSet
-import snapatac2._snapatac2 as _snapatac2
 import logging
+from pathlib import Path
+
+from snapatac2 import _snapatac2
+from snapatac2._snapatac2 import AnnData, AnnDataSet
 from snapatac2.genome import Genome
 
 
@@ -27,7 +28,7 @@ def macs3(
     tempdir: Path | None = None,
     inplace: bool = True,
     n_jobs: int = 8,
-) -> dict[str, "polars.DataFrame"] | None:
+) -> dict[str, polars.DataFrame] | None:
     """Call open chromatin peaks with MACS3.
 
     Use this function to call peaks for all cells, for each cell group, or for
@@ -108,9 +109,10 @@ def macs3(
     >>> isinstance(peaks, dict)
     True
     """
-    from MACS3.Signal.PeakDetect import PeakDetect
-    from math import log
     import tempfile
+    from math import log
+
+    from MACS3.Signal.PeakDetect import PeakDetect
 
     if isinstance(groupby, str):
         groupby = list(adata.obs[groupby])
@@ -219,10 +221,10 @@ def macs3(
 
 
 def merge_peaks(
-    peaks: dict[str, "polars.DataFrame"],
+    peaks: dict[str, polars.DataFrame],
     chrom_sizes: dict[str, int] | Genome,
     half_width: int = 250,
-) -> "polars.DataFrame":
+) -> polars.DataFrame:
     """Merge group-specific peak calls into a non-overlapping peak set.
 
     Use this function after :func:`macs3` to create a shared peak universe for
@@ -288,6 +290,7 @@ def merge_peaks(
 
 def _par_map(mapper, args, nprocs):
     import time
+
     from multiprocess import get_context
     from tqdm import tqdm
 
