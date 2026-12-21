@@ -1,16 +1,20 @@
 from __future__ import annotations
 
-from typing import Literal
 import logging
 from pathlib import Path
+from typing import Literal
+
 import numpy as np
 
 import snapatac2._snapatac2 as internal
-from snapatac2._utils import is_anndata 
-from snapatac2.tools import leiden
+from snapatac2._utils import is_anndata
 from snapatac2.preprocessing import knn
+from snapatac2.tools import leiden
 
-__all__ = ['aggregate_X', 'aggregate_cells']
+logger = logging.getLogger(__name__)
+
+__all__ = ["aggregate_X", "aggregate_cells"]
+
 
 def aggregate_X(
     adata: internal.AnnData | internal.AnnDataSet,
@@ -60,7 +64,7 @@ def aggregate_X(
     """
     from anndata import AnnData
 
-    def _normalize(X, size_factor = None):
+    def _normalize(X, size_factor=None):
         for i in range(X.shape[0]):
             s = X[i, :].sum()
             if s > 0:
@@ -98,13 +102,14 @@ def aggregate_X(
     out_adata.var_names = adata.var_names
     return out_adata
 
+
 def aggregate_cells(
     adata: internal.AnnData | internal.AnnDataSet | np.ndarray,
-    use_rep: str = 'X_spectral',
+    use_rep: str = "X_spectral",
     target_num_cells: int | None = None,
     min_cluster_size: int = 50,
     random_state: int = 0,
-    key_added: str = 'pseudo_cell',
+    key_added: str = "pseudo_cell",
     inplace: bool = True,
 ) -> np.ndarray | None:
     """Assign cells to pseudo-cell groups by iterative clustering.
@@ -153,9 +158,15 @@ def aggregate_cells(
     >>> labels.shape
     (100,)
     """
+
     def clustering(data):
-        return leiden(knn(data), resolution=1, objective_function='modularity',
-            min_cluster_size=min_cluster_size, random_state=random_state)
+        return leiden(
+            knn(data),
+            resolution=1,
+            objective_function="modularity",
+            min_cluster_size=min_cluster_size,
+            random_state=random_state,
+        )
 
     if is_anndata(adata):
         X = adata.obsm[use_rep]
@@ -166,21 +177,24 @@ def aggregate_cells(
     if target_num_cells is None:
         target_num_cells = X.shape[0] // min_cluster_size
 
-    logging.info("Perform initial clustering ...")
-    membership = clustering(X).astype('object')
+    logger.info("Perform initial clustering ...")
+    membership = clustering(X).astype("object")
     cluster_ids = [x for x in np.unique(membership) if x != "-1"]
     ids_next = cluster_ids
     n_clusters = len(cluster_ids)
     depth = 0
     while n_clusters < target_num_cells and len(ids_next) > 0:
         depth += 1
-        logging.info("Iterative clustering: {}, number of clusters: {}".format(depth, n_clusters))
+        logger.info(f"Iterative clustering: {depth}, number of clusters: {n_clusters}")
         ids = set()
         for cid in ids_next:
             mask = membership == cid
             sub_clusters = clustering(X[mask, :])
             n_sub_clusters = np.count_nonzero(np.unique(sub_clusters) != "-1")
-            if n_sub_clusters > 1 and np.count_nonzero(sub_clusters != "-1") / sub_clusters.shape[0] > 0.9:
+            if (
+                n_sub_clusters > 1
+                and np.count_nonzero(sub_clusters != "-1") / sub_clusters.shape[0] > 0.9
+            ):
                 n_clusters += n_sub_clusters - 1
                 for i, i_ in enumerate(np.where(mask)[0]):
                     lab = sub_clusters[i]
@@ -193,17 +207,19 @@ def aggregate_cells(
             if n_clusters >= target_num_cells:
                 break
         ids_next = ids
-    logging.info("Asked for {} pseudo-cells; Got: {}.".format(target_num_cells, n_clusters))
+    logger.info(f"Asked for {target_num_cells} pseudo-cells; Got: {n_clusters}.")
 
     if inplace:
         import polars
+
         adata.obs[key_added] = polars.Series(
             [str(x) for x in membership],
             dtype=polars.datatypes.Categorical,
         )
     else:
         return membership
- 
+
+
 def marker_enrichment(
     gene_matrix: internal.AnnData,
     groupby: str | list[str],
@@ -220,15 +236,15 @@ def marker_enrichment(
         Group the cells into different groups. If a `str`, groups are obtained from
         `.obs[groupby]`.
     """
-    from scipy.stats import zscore
     import polars as pl
+    from scipy.stats import zscore
 
-    gene_names = dict((x.upper(), i) for i, x in enumerate(gene_matrix.var_names))
+    gene_names = {x.upper(): i for i, x in enumerate(gene_matrix.var_names)}
     retained = []
     removed = []
-    for key in markers.keys():
+    for key, names in markers.items():
         genes = []
-        for name in markers[key]:
+        for name in names:
             name = name.upper()
             if name in gene_names:
                 genes.append(gene_names[name])
@@ -237,31 +253,39 @@ def marker_enrichment(
         else:
             removed.append(key)
     if len(removed) > 0:
-        logging.warn("The following cell types are not annotated because they have less than {} marker genes: {}", min_num_markers, removed)
+        logger.warning(
+            "The following cell types are not annotated because they have less than %d marker genes: %s",
+            min_num_markers,
+            removed,
+        )
 
     aggr_counts = aggregate_X(gene_matrix, groupby=groupby, normalize="RPM")
     zscores = zscore(
         np.log2(np.vstack(list(aggr_counts.values())) + 1),
-        axis = 0,
+        axis=0,
     )
 
     if hierarchical:
         return _hierarchical_enrichment(dict(retained), zscores)
     else:
         df = pl.DataFrame(
-            np.vstack([zscores[:, genes].mean(axis = 1) for _, genes in retained]),
-            columns = list(aggr_counts.keys()),
+            np.vstack([zscores[:, genes].mean(axis=1) for _, genes in retained]),
+            columns=list(aggr_counts.keys()),
         )
-        df.insert_at_idx(0, pl.Series("Cell type", [cell_type for cell_type, _ in retained]))
+        df.insert_at_idx(
+            0, pl.Series("Cell type", [cell_type for cell_type, _ in retained])
+        )
         return df
+
 
 def _hierarchical_enrichment(
     marker_genes,
     zscores,
 ):
-    from scipy.cluster.hierarchy import linkage, to_tree
     from collections import Counter
-    
+
+    from scipy.cluster.hierarchy import linkage, to_tree
+
     def jaccard_distances(x):
         def jaccard(a, b):
             a = set(a)
@@ -271,21 +295,21 @@ def _hierarchical_enrichment(
         result = []
         n = len(x)
         for i in range(n):
-            for j in range(i+1, n):
+            for j in range(i + 1, n):
                 result.append(jaccard(x[i], x[j]))
         return result
 
     def make_tree(Z, genes, labels):
-        def get_genes_weighted(node, node2 = None):
+        def get_genes_weighted(node, node2=None):
             leaves = node.pre_order(lambda x: x.id)
             if node2 is not None:
                 leaves = leaves + node2.pre_order(lambda x: x.id)
             n = len(leaves)
             count = Counter(g for i in leaves for g in genes[i])
-            for key in count.keys():
+            for key in count:
                 count[key] /= n
             return count
-        
+
         def normalize_weights(a, b):
             a_ = []
             for k, v in a.items():
@@ -294,7 +318,7 @@ def _hierarchical_enrichment(
                 if v > 0:
                     a_.append((k, v))
             return a_
-        
+
         def process(pid, x, score):
             scores.append(score)
             parents.append(pid)
@@ -303,7 +327,7 @@ def _hierarchical_enrichment(
                 labels_.append(labels[x.id])
             else:
                 labels_.append("")
-            go(x)     
+            go(x)
 
         def norm(b, x):
             return np.sqrt(np.exp(b) * np.exp(x))
@@ -312,7 +336,7 @@ def _hierarchical_enrichment(
             def sc_fn(gene_w):
                 if len(gene_w) > 0:
                     idx, ws = zip(*gene_w)
-                    return np.average(zscores[:, list(idx)], axis = 1, weights=list(ws))
+                    return np.average(zscores[:, list(idx)], axis=1, weights=list(ws))
                 else:
                     return np.zeros(zscores.shape[0])
 
@@ -326,7 +350,7 @@ def _hierarchical_enrichment(
                 sc_right = sc_fn(normalize_weights(genes_right, genes_left))
                 process(tr.id, left, norm(base, sc_left))
                 process(tr.id, right, norm(base, sc_right))
-                
+
         root = to_tree(Z)
         ids = [root.id]
         parents = [""]
@@ -336,13 +360,17 @@ def _hierarchical_enrichment(
         return (ids, parents, labels_, np.vstack(scores).T)
 
     jm = jaccard_distances([v for v in marker_genes.values()])
-    Z = linkage(jm, method='average')
+    Z = linkage(jm, method="average")
     return make_tree(
-        Z, list(marker_genes.values()), list(marker_genes.keys()),
+        Z,
+        list(marker_genes.values()),
+        list(marker_genes.keys()),
     )
+
 
 def _get_sizes(regions):
     def size(x):
-        x = x.split(':')[1].split("-")
+        x = x.split(":")[1].split("-")
         return int(x[1]) - int(x[0])
-    return np.array(list(size(x) for x in regions), dtype=np.float64)
+
+    return np.array([size(x) for x in regions], dtype=np.float64)

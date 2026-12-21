@@ -18,17 +18,15 @@ use std::{
     ops::AddAssign,
 };
 
+type BoxSizedIter<T> = Box<dyn Sync + ExactSizeIterator<Item = Result<T>>>;
+
 /// Represents an iterator over compressed fragment data. Fragments can be either single-end or paired-end.
 /// The iterator yields tuples containing a compressed sparse row matrix, a start index, and an end
 /// index. The matrix contains fragment information, where the row indices correspond to different cells
 /// and the column indices correspond to genomic positions.
 pub enum CompressedFragmentIter {
-    FragmentSingle(
-        Box<dyn Sync + ExactSizeIterator<Item = Result<(CsrNonCanonical<i32>, usize, usize)>>>,
-    ),
-    FragmentPaired(
-        Box<dyn Sync + ExactSizeIterator<Item = Result<(CsrNonCanonical<u32>, usize, usize)>>>,
-    ),
+    FragmentSingle(BoxSizedIter<(CsrNonCanonical<i32>, usize, usize)>),
+    FragmentPaired(BoxSizedIter<(CsrNonCanonical<u32>, usize, usize)>),
 }
 
 /// Helper function to convert single-end fragment data to raw fragments.
@@ -111,8 +109,8 @@ fn pair_to_fragments(
                         let size = values[j] as u64;
                         let (chrom, start) = index.get_position(col_indices[j] as usize);
                         if exclude_chroms.contains(chrom)
-                            || min_fragment_size.map_or(false, |x| size < x)
-                            || max_fragment_size.map_or(false, |x| size > x)
+                            || min_fragment_size.is_some_and(|x| size < x)
+                            || max_fragment_size.is_some_and(|x| size > x)
                         {
                             None
                         } else {
@@ -150,6 +148,27 @@ pub struct FragmentData {
     min_fragment_size: Option<u64>,
     max_fragment_size: Option<u64>,
     counting_strategy: CountingStrategy,
+}
+
+/// Keep only fragments whose length lies within the given bounds.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct FragmentLengthFilter {
+    pub min: Option<u64>,
+    pub max: Option<u64>,
+}
+
+/// How to count fragments into a feature matrix.
+#[derive(Debug, Clone, Copy)]
+pub struct FragmentCounting {
+    pub strategy: CountingStrategy,
+    pub length: FragmentLengthFilter,
+}
+
+/// How to summarize per-base values into a feature matrix.
+#[derive(Debug, Clone, Copy)]
+pub struct BaseValueSummary {
+    pub value_type: ValueType,
+    pub summary_type: SummaryType,
 }
 
 impl FragmentData {
@@ -220,15 +239,26 @@ impl FragmentData {
         self
     }
 
+    /// Set the minimum and maximum fragment size.
+    pub fn filter_length(mut self, filter: FragmentLengthFilter) -> Self {
+        self.min_fragment_size = filter.min;
+        self.max_fragment_size = filter.max;
+        self
+    }
+
     pub fn set_counting_strategy(mut self, counting_strategy: CountingStrategy) -> Self {
         self.counting_strategy = counting_strategy;
         self
     }
 
+    /// Set the counting strategy and fragment size filter.
+    pub fn with_counting(self, counting: FragmentCounting) -> Self {
+        self.set_counting_strategy(counting.strategy)
+            .filter_length(counting.length)
+    }
+
     /// Return an iterator of raw fragments.
-    pub fn into_fragments(
-        self,
-    ) -> Box<dyn ExactSizeIterator<Item = Result<(Vec<Vec<Fragment>>, usize, usize)>>> {
+    pub fn into_fragments(self) -> BoxSizedIter<(Vec<Vec<Fragment>>, usize, usize)> {
         match self.data_iter {
             CompressedFragmentIter::FragmentSingle(iter) => {
                 Box::new(single_to_fragments(self.index, self.exclude_chroms, iter))
@@ -269,9 +299,7 @@ impl FragmentData {
     }
 
     /// Output the raw coverage matrix.
-    pub fn into_array_iter(
-        self,
-    ) -> Box<dyn ExactSizeIterator<Item = Result<(CsrMatrix<u32>, usize, usize)>>> {
+    pub fn into_array_iter(self) -> BoxSizedIter<(CsrMatrix<u32>, usize, usize)> {
         let index = self.get_gindex();
         let ori_index = self.index;
         match self.data_iter {
@@ -342,8 +370,8 @@ where
             let row_start = row_offsets[row] as usize;
             let row_end = row_offsets[row + 1] as usize;
 
-            for k in row_start..row_end {
-                let (chrom, pos) = ori_index.get_position(col_indices[k] as usize);
+            for i in &col_indices[row_start..row_end] {
+                let (chrom, pos) = ori_index.get_position(*i as usize);
                 if exclude_chroms.is_empty() || !exclude_chroms.contains(chrom) {
                     let i = new_index.get_position_rev(chrom, pos);
                     let entry = count.entry(i).or_insert(Zero::zero());
@@ -383,8 +411,8 @@ where
                 let frag_size = values[k] as u64;
                 let end = start + frag_size - 1;
                 if !exclude_chroms.contains(chrom)
-                    && min_fragment_size.map_or(true, |x| frag_size >= x)
-                    && max_fragment_size.map_or(true, |x| frag_size <= x)
+                    && min_fragment_size.is_none_or(|x| frag_size >= x)
+                    && max_fragment_size.is_none_or(|x| frag_size <= x)
                 {
                     let start_ = new_index.get_position_rev(chrom, start);
                     let end_ = new_index.get_position_rev(chrom, end);
@@ -463,7 +491,7 @@ where
         let genome_size = ori_index.len();
         let new_size = index.len();
         self.coverage.map(move |mat| {
-            let new_mat = if self.resolution <= 1 {
+            if self.resolution <= 1 {
                 mat.map(|x| T::from_u32(*x).unwrap())
             } else {
                 let n = mat.rows();
@@ -487,8 +515,7 @@ where
                     })
                     .collect::<Vec<_>>();
                 csr_from_rows(vec, new_size * new_size)
-            };
-            new_mat
+            }
         })
     }
 }
@@ -582,7 +609,7 @@ impl BaseValue {
     }
 
     pub fn to_i32(&self) -> Option<i32> {
-        self.ratio.map(|x| ratio_to_i32(x))
+        self.ratio.map(ratio_to_i32)
     }
 }
 
@@ -723,7 +750,7 @@ where
                         let (chrom, pos) = ori_index.get_position(col_indices[k] as usize);
                         if exclude_chroms.is_empty() || !exclude_chroms.contains(chrom) {
                             let i = index.get_position_rev(chrom, pos);
-                            let entry = count.entry(i).or_insert(Vec::new());
+                            let entry = count.entry(i).or_default();
                             entry.push(values[k].get_value(val_ty).unwrap());
                         }
                     }
@@ -874,9 +901,9 @@ pub struct ChromValueIter<I> {
     pub(crate) length: usize,
 }
 
-impl<'a, I> ChromValueIter<I>
+impl<I> ChromValueIter<I>
 where
-    I: ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>> + 'a,
+    I: ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>>,
 {
     /// Aggregate the values in the iterator by the given `FeatureCounter`.
     pub fn aggregate_by<C, T>(

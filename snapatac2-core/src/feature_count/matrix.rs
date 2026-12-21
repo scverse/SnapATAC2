@@ -1,8 +1,7 @@
-use super::ValueType;
-use super::counter::{CountingStrategy, FeatureCounter, GeneCount, RegionCounter, TranscriptCount};
+use super::counter::{FeatureCounter, GeneCount, RegionCounter, TranscriptCount};
+use super::{BaseValueSummary, FragmentCounting};
 use crate::feature_count::SnapData;
-use crate::genome::{Promoters, Transcript};
-use crate::preprocessing::SummaryType;
+use crate::genome::Promoters;
 
 use anndata::ArrayElemOp;
 use anndata::{AnnDataOp, ArrayData, data::DataFrameIndex};
@@ -12,6 +11,23 @@ use indicatif::{ProgressIterator, ProgressStyle};
 use itertools::process_results;
 use polars::prelude::{Column, DataFrame};
 
+/// What to aggregate into a feature matrix.
+#[derive(Debug, Clone, Copy)]
+pub enum MatrixInput<D> {
+    /// The data matrix already stored in `.X`.
+    X,
+    /// The fragment (or base-value) data stored in the AnnData object.
+    Data(D),
+}
+
+/// How to aggregate the data stored in an AnnData object:
+/// `fragments` applies if it has fragment data, otherwise `base_values`.
+#[derive(Debug, Clone, Copy)]
+pub struct CountingOptions {
+    pub fragments: FragmentCounting,
+    pub base_values: BaseValueSummary,
+}
+
 /// Create cell by bin matrix.
 ///
 /// # Arguments
@@ -20,21 +36,14 @@ use polars::prelude::{Column, DataFrame};
 /// * `bin_size` - The bin size.
 /// * `chunk_size` - The chunk size.
 /// * `exclude_chroms` - The chromosomes to exclude.
-/// * `min_fragment_size` - The minimum fragment size.
-/// * `max_fragment_size` - The maximum fragment size.
-/// * `count_frag_as_reads` - Whether to treat fragments as reads during counting.
-/// * `val_type` - Which kind of value to use: numerator, denominator or ratio. Only used for base data.
+/// * `counting` - How to count fragments or summarize base values.
 /// * `out` - The output anndata object.
 pub fn create_tile_matrix<A, B>(
     adata: &A,
     bin_size: usize,
     chunk_size: usize,
     exclude_chroms: Option<&[&str]>,
-    min_fragment_size: Option<u64>,
-    max_fragment_size: Option<u64>,
-    counting_strategy: CountingStrategy,
-    val_type: ValueType,
-    summary_type: SummaryType,
+    counting: CountingOptions,
     out: Option<&B>,
 ) -> Result<()>
 where
@@ -52,16 +61,10 @@ where
     if let Ok(mut fragments) = adata.get_fragment_iter(chunk_size) {
         fragments = fragments
             .with_resolution(bin_size)
-            .set_counting_strategy(counting_strategy);
+            .with_counting(counting.fragments);
 
         if let Some(exclude_chroms) = exclude_chroms {
             fragments = fragments.exclude(exclude_chroms);
-        }
-        if let Some(min_fragment_size) = min_fragment_size {
-            fragments = fragments.min_fragment_size(min_fragment_size);
-        }
-        if let Some(max_fragment_size) = max_fragment_size {
-            fragments = fragments.max_fragment_size(max_fragment_size);
         }
 
         feature_names = fragments.get_gindex().to_index().into();
@@ -80,8 +83,11 @@ where
         feature_names = values.get_gindex().to_index().into();
         data_iter = Box::new(
             values
-                .into_array_iter(val_type, summary_type)
-                .map(|x| x.map(|x| ArrayData::from(x.0))),
+                .into_array_iter(
+                    counting.base_values.value_type,
+                    counting.base_values.summary_type,
+                )
+                .map(|x| x.map(|x| x.0)),
         );
     } else {
         bail!("No fragment or base data found in the anndata object");
@@ -106,13 +112,8 @@ pub fn create_peak_matrix<A, I, D, B>(
     adata: &A,
     peaks: I,
     chunk_size: usize,
-    counting_strategy: CountingStrategy,
-    val_type: ValueType,
-    summary_type: SummaryType,
-    min_fragment_size: Option<u64>,
-    max_fragment_size: Option<u64>,
+    input: MatrixInput<CountingOptions>,
     out: Option<&B>,
-    use_x: bool,
 ) -> Result<()>
 where
     A: SnapData,
@@ -129,8 +130,11 @@ where
     let data_iter: Box<dyn ExactSizeIterator<Item = Result<ArrayData>>>;
     let feature_names: Vec<String>;
 
-    // Use data matrix stored in .X
-    if use_x {
+    let counting = match input {
+        MatrixInput::X => None,
+        MatrixInput::Data(counting) => Some(counting),
+    };
+    if counting.is_none() {
         let is_floating = adata
             .x()?
             .dtype()
@@ -157,28 +161,30 @@ where
                     .map(|x| x.map(|x| x.0.into())),
             )
         };
-    } else if let Ok(mut fragments) = adata.get_fragment_iter(chunk_size) {
+    } else if let Some(counting) = counting
+        && let Ok(fragments) = adata.get_fragment_iter(chunk_size)
+    {
         let counter = RegionCounter::new(&regions);
         feature_names = counter.get_feature_ids();
-        fragments = fragments.set_counting_strategy(counting_strategy);
-        if let Some(min_fragment_size) = min_fragment_size {
-            fragments = fragments.min_fragment_size(min_fragment_size);
-        }
-        if let Some(max_fragment_size) = max_fragment_size {
-            fragments = fragments.max_fragment_size(max_fragment_size);
-        }
+        let fragments = fragments.with_counting(counting.fragments);
         data_iter = Box::new(
             fragments
                 .into_aggregated_array_iter(counter)
                 .map(|x| x.map(|x| x.0.into())),
         );
-    } else if let Ok(values) = adata.get_base_iter(chunk_size) {
+    } else if let Some(counting) = counting
+        && let Ok(values) = adata.get_base_iter(chunk_size)
+    {
         let counter = RegionCounter::new(&regions);
         feature_names = counter.get_feature_ids();
+        let BaseValueSummary {
+            value_type,
+            summary_type,
+        } = counting.base_values;
         data_iter = Box::new(
             values
-                .into_aggregated_array_iter(counter, val_type, summary_type)
-                .map(|x| x.map(|x| x.0.into())),
+                .into_aggregated_array_iter(counter, value_type, summary_type)
+                .map(|x| x.map(|x| x.0)),
         );
     } else {
         bail!("No fragment data found in the anndata object");
@@ -202,40 +208,27 @@ where
 
 pub fn create_gene_matrix<A, B>(
     adata: &A,
-    transcripts: Vec<Transcript>,
+    promoters: &Promoters,
     id_type: &str,
-    upstream: u64,
-    downstream: u64,
-    include_gene_body: bool,
     chunk_size: usize,
-    counting_strategy: CountingStrategy,
-    min_fragment_size: Option<u64>,
-    max_fragment_size: Option<u64>,
+    input: MatrixInput<FragmentCounting>,
     out: Option<&B>,
-    use_x: bool,
 ) -> Result<()>
 where
     A: SnapData,
     B: AnnDataOp,
 {
-    let promoters = Promoters::new(transcripts, upstream, downstream, include_gene_body);
-    let transcript_counter = TranscriptCount::new(&promoters);
+    let transcript_counter = TranscriptCount::new(promoters);
     let data: Box<dyn ExactSizeIterator<Item = Result<ArrayData>>>;
     let ids: Vec<String>;
     let gene_names: Option<Vec<String>> = if id_type == "transcript" {
-        Some(
-            transcript_counter
-                .gene_names()
-                .iter()
-                .map(|x| x.clone())
-                .collect(),
-        )
+        Some(transcript_counter.gene_names().to_vec())
     } else {
         None
     };
 
-    if use_x {
-        match id_type {
+    match input {
+        MatrixInput::X => match id_type {
             "transcript" => {
                 ids = transcript_counter.get_feature_ids();
                 data = Box::new(
@@ -256,37 +249,29 @@ where
                 );
             }
             _ => panic!("id_type must be 'transcript' or 'gene'"),
-        }
-    } else {
-        let mut fragments = adata
-            .get_fragment_iter(chunk_size)?
-            .set_counting_strategy(counting_strategy);
-        if let Some(min_fragment_size) = min_fragment_size {
-            fragments = fragments.min_fragment_size(min_fragment_size);
-        }
-        if let Some(max_fragment_size) = max_fragment_size {
-            fragments = fragments.max_fragment_size(max_fragment_size);
-        }
-
-        match id_type {
-            "transcript" => {
-                ids = transcript_counter.get_feature_ids();
-                data = Box::new(
-                    fragments
-                        .into_aggregated_array_iter(transcript_counter)
-                        .map(|x| x.map(|x| x.0.into())),
-                );
+        },
+        MatrixInput::Data(counting) => {
+            let fragments = adata.get_fragment_iter(chunk_size)?.with_counting(counting);
+            match id_type {
+                "transcript" => {
+                    ids = transcript_counter.get_feature_ids();
+                    data = Box::new(
+                        fragments
+                            .into_aggregated_array_iter(transcript_counter)
+                            .map(|x| x.map(|x| x.0.into())),
+                    );
+                }
+                "gene" => {
+                    let gene_counter: GeneCount<'_> = GeneCount::new(transcript_counter);
+                    ids = gene_counter.get_feature_ids();
+                    data = Box::new(
+                        fragments
+                            .into_aggregated_array_iter(gene_counter)
+                            .map(|x| x.map(|x| x.0.into())),
+                    )
+                }
+                _ => panic!("id_type must be 'transcript' or 'gene'"),
             }
-            "gene" => {
-                let gene_counter: GeneCount<'_> = GeneCount::new(transcript_counter);
-                ids = gene_counter.get_feature_ids();
-                data = Box::new(
-                    fragments
-                        .into_aggregated_array_iter(gene_counter)
-                        .map(|x| x.map(|x| x.0.into())),
-                )
-            }
-            _ => panic!("id_type must be 'transcript' or 'gene'"),
         }
     }
 

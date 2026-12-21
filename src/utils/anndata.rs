@@ -1,8 +1,8 @@
 use anndata::{
-    data::{ArrayChunk, DataFrameIndex, DynIndSparseMatrix},
     AnnDataOp, ArrayData, AxisArraysOp,
+    data::{ArrayChunk, DataFrameIndex, DynIndSparseMatrix},
 };
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 use polars::prelude::DataFrame;
 use pyanndata::anndata::memory;
 use pyanndata::{AnnData, AnnDataSet};
@@ -10,8 +10,8 @@ use pyo3::prelude::*;
 
 use snapatac2_core::feature_count::{BaseData, CompressedFragmentIter, FragmentData};
 use snapatac2_core::{
-    feature_count::{BASE_VALUE, FRAGMENT_PAIRED, FRAGMENT_SINGLE},
     SnapData,
+    feature_count::{BASE_VALUE, FRAGMENT_PAIRED, FRAGMENT_SINGLE},
 };
 
 pub struct PyAnnData<'py>(memory::PyAnnData<'py>);
@@ -222,50 +222,6 @@ macro_rules! with_anndata {
             AnnDataLike::PyAnnData(x) => {
                 $fun!(x)
             }
-        }
-    };
-}
-
-#[derive(FromPyObject, IntoPyObject)]
-pub enum RustAnnDataLike {
-    AnnData(AnnData),
-    AnnDataSet(AnnDataSet),
-}
-
-impl From<AnnData> for RustAnnDataLike {
-    fn from(value: AnnData) -> Self {
-        RustAnnDataLike::AnnData(value)
-    }
-}
-
-impl From<AnnDataSet> for RustAnnDataLike {
-    fn from(x: AnnDataSet) -> Self {
-        RustAnnDataLike::AnnDataSet(x)
-    }
-}
-
-#[macro_export]
-macro_rules! with_rs_anndata {
-    ($anndata:expr, $fun:ident) => {
-        match $anndata {
-            RustAnnDataLike::AnnData(x) => match x.backend().as_str() {
-                H5::NAME => {
-                    $fun!(x.inner_ref::<H5>().deref())
-                }
-                anndata_zarr::Zarr::NAME => {
-                    $fun!(x.inner_ref::<anndata_zarr::Zarr>().deref())
-                }
-                x => panic!("Unsupported backend: {}", x),
-            },
-            RustAnnDataLike::AnnDataSet(x) => match x.backend().as_str() {
-                H5::NAME => {
-                    $fun!(x.inner_ref::<H5>().deref())
-                }
-                anndata_zarr::Zarr::NAME => {
-                    $fun!(x.inner_ref::<anndata_zarr::Zarr>().deref())
-                }
-                x => panic!("Unsupported backend: {}", x),
-            },
         }
     };
 }

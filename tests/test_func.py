@@ -1,18 +1,20 @@
+import random
 import unittest
+
 import numpy as np
 import snapatac2._snapatac2 as sa
-import random
-from scipy import sparse
-import pytest
+
 
 def repeat(times):
     def repeatHelper(f):
         def callHelper(*args):
-            for i in range(0, times):
+            for i in range(times):
                 f(*args)
 
         return callHelper
+
     return repeatHelper
+
 
 class TestRegression(unittest.TestCase):
     @repeat(50)
@@ -20,6 +22,8 @@ class TestRegression(unittest.TestCase):
         slope = random.uniform(0, 1)
         intersect = random.uniform(0, 1)
         data = 10000 * np.random.random_sample(100000)
-        (slope_, intersect_) = sa.simple_lin_reg(map(lambda x: (x, x*slope + intersect), data))
+        (slope_, intersect_) = sa.simple_lin_reg(
+            (x, x * slope + intersect) for x in data
+        )
         self.assertAlmostEqual(slope_, slope, msg="slope different")
         self.assertAlmostEqual(intersect_, intersect_, msg="intersect different")

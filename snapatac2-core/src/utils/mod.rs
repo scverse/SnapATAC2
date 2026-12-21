@@ -39,10 +39,7 @@ where
                 .max_by(|a, b| a.p_value.partial_cmp(&b.p_value).unwrap())
                 .unwrap()
                 .clone();
-            peaks = peaks
-                .into_iter()
-                .filter(|x| x.n_overlap(&best_peak) == 0)
-                .collect();
+            peaks.retain(|x| x.n_overlap(&best_peak) == 0);
             result.push(best_peak);
         }
         result
@@ -69,8 +66,8 @@ pub fn clip_peak(mut peak: NarrowPeak, chrom_sizes: &crate::genome::ChromSizes) 
     let chr = peak.chrom();
     let max_len = chrom_sizes
         .get(chr)
-        .expect(&format!("Size missing for chromosome: {}", chr));
-    let new_start = peak.start().max(0).min(max_len);
+        .unwrap_or_else(|| panic!("Size missing for chromosome: {}", chr));
+    let new_start = peak.start().min(max_len);
     let new_end = peak.end().min(max_len);
     peak.set_start(new_start);
     peak.set_end(new_end);
@@ -96,10 +93,11 @@ impl FromStr for Compression {
     }
 }
 
+/// Open `filename` for writing, compressed with an algorithm and optional level
+/// (default: 6 for gzip, 3 for zstd).
 pub fn open_file_for_write<P: AsRef<Path>>(
     filename: P,
-    compression: Option<Compression>,
-    compression_level: Option<u32>,
+    compression: Option<(Compression, Option<u32>)>,
 ) -> Result<Box<dyn Write + Send>> {
     let buffer = BufWriter::new(
         File::create(&filename)
@@ -107,13 +105,12 @@ pub fn open_file_for_write<P: AsRef<Path>>(
     );
     let writer: Box<dyn Write + Send> = match compression {
         None => Box::new(buffer),
-        Some(Compression::Gzip) => Box::new(flate2::write::GzEncoder::new(
+        Some((Compression::Gzip, level)) => Box::new(flate2::write::GzEncoder::new(
             buffer,
-            flate2::Compression::new(compression_level.unwrap_or(6)),
+            flate2::Compression::new(level.unwrap_or(6)),
         )),
-        Some(Compression::Zstd) => {
-            let mut zstd =
-                zstd::stream::Encoder::new(buffer, compression_level.unwrap_or(3) as i32)?;
+        Some((Compression::Zstd, level)) => {
+            let mut zstd = zstd::stream::Encoder::new(buffer, level.unwrap_or(3) as i32)?;
             zstd.multithread(8)?;
             Box::new(zstd.auto_finish())
         }

@@ -1,23 +1,25 @@
 use crate::utils::AnnDataLike;
-use snapatac2_core::utils::{csr_from_rows, CsrMatrix, PrefetchIterator};
+use snapatac2_core::utils::{CsrMatrix, PrefetchIterator, csr_from_rows};
 
 use anndata::{
-    data::{ArrayConvert, SelectInfoElem, Stackable},
     AnnDataOp, ArrayData, ArrayElemOp, Backend, Selectable,
+    data::{ArrayConvert, SelectInfoElem, Stackable},
 };
 use anndata_hdf5::H5;
 use anyhow::Context as _;
-use anyhow::{ensure, Result};
+use anyhow::{Result, ensure};
 use indicatif::{ProgressIterator, ProgressStyle};
 use itertools::Itertools;
 use log::info;
 use ndarray::{Array1, Array2, Axis};
-use numpy::{array::PyArrayMethods, PyArray1, PyArray2, PyReadonlyArray1, PyReadonlyArray2};
+use numpy::{PyArray1, PyArray2, PyReadonlyArray1, PyReadonlyArray2, array::PyArrayMethods};
 use pyanndata::data::PyArrayData;
 use pyo3::{ffi::c_str, prelude::*};
 use rand::SeedableRng;
 use rayon::{iter::IntoParallelIterator, prelude::ParallelIterator};
 use std::{collections::HashSet, ops::Deref};
+
+type T1D2D<'py> = (Bound<'py, PyArray1<f64>>, Bound<'py, PyArray2<f64>>);
 
 #[pyfunction]
 #[pyo3(signature = (anndata, selected_features, n_components, random_state, feature_weights=None))]
@@ -28,7 +30,7 @@ pub(crate) fn spectral_embedding<'py>(
     n_components: usize,
     random_state: i64,
     feature_weights: Option<Vec<f64>>,
-) -> Result<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray2<f64>>)> {
+) -> Result<T1D2D<'py>> {
     macro_rules! run {
         ($data:expr) => {{
             let slice = pyanndata::data::to_select_elem(selected_features, $data.n_vars()?)?;
@@ -119,6 +121,7 @@ fn spectral_mf(
     Ok((v, u, degree_inv))
 }
 
+#[allow(clippy::too_many_arguments, reason = "signature of a Python function")]
 #[pyfunction]
 pub(crate) fn spectral_embedding_nystrom<'py>(
     py: Python<'py>,
@@ -130,7 +133,7 @@ pub(crate) fn spectral_embedding_nystrom<'py>(
     chunk_size: usize,
     feature_weights: Option<Vec<f64>>,
     num_threads: usize,
-) -> Result<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray2<f64>>)> {
+) -> Result<T1D2D<'py>> {
     macro_rules! run {
         ($data:expr) => {{
             // Get feature indices
@@ -275,7 +278,7 @@ impl Nystrom {
         // feature weighting and L2 norm normalization.
         normalize(&mut mat, &self.feature_weights);
         let nrows = mat.rows();
-        let chunk_size = (nrows + num_threads - 1) / num_threads;
+        let chunk_size = nrows.div_ceil(num_threads);
         (0..num_threads)
             .into_par_iter()
             .map(|i| {
@@ -284,13 +287,6 @@ impl Nystrom {
                 self.scale(&mat.slice_outer(start..end) * &self.qmat, scale_factor)
             })
             .collect()
-    }
-
-    fn transform(&self, mut mat: CsrMatrix<f64>, scale_factor: usize) -> Array2<f64> {
-        let scale_factor = scale_factor as f64 / mat.rows() as f64;
-        // feature weighting and L2 norm normalization.
-        normalize(&mut mat, &self.feature_weights);
-        self.scale(&mat * &self.qmat, scale_factor)
     }
 
     fn scale(&self, mut qmat: Array2<f64>, scale_factor: f64) -> Array2<f64> {
@@ -439,11 +435,11 @@ pub(crate) fn multi_spectral_embedding<'py>(
     weights: Vec<f64>,
     n_components: usize,
     random_state: i64,
-) -> Result<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray2<f64>>)> {
+) -> Result<T1D2D<'py>> {
     info!("Compute normalized views...");
     let mats: Vec<_> = anndata
         .into_iter()
-        .zip(selected_features.into_iter())
+        .zip(selected_features)
         .map(|(a, s)| {
             macro_rules! get_mat {
                 ($data:expr) => {{
@@ -478,13 +474,13 @@ pub(crate) fn multi_spectral_embedding<'py>(
     let w_sum = ws.iter().sum::<f64>();
     let mat = mats
         .into_iter()
-        .zip(ws.into_iter())
+        .zip(ws)
         .map(|((_, mut mat), w)| {
             let w = (w / w_sum).sqrt();
             mat.data_mut().iter_mut().for_each(|x| *x *= w);
             mat
         })
-        .reduce(|a, b| hstack(a, b))
+        .reduce(hstack)
         .unwrap();
 
     info!("Compute embedding...");

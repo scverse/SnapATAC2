@@ -1,10 +1,19 @@
 from __future__ import annotations
 
-from pathlib import Path
-from snapatac2._snapatac2 import AnnData, AnnDataSet
-import snapatac2._snapatac2 as _snapatac2
 import logging
+import math
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from snapatac2 import _snapatac2
+from snapatac2._snapatac2 import AnnData, AnnDataSet
 from snapatac2.genome import Genome
+
+if TYPE_CHECKING:
+    import polars
+
+
+logger = logging.getLogger(__name__)
 
 
 def macs3(
@@ -27,7 +36,7 @@ def macs3(
     tempdir: Path | None = None,
     inplace: bool = True,
     n_jobs: int = 8,
-) -> dict[str, "polars.DataFrame"] | None:
+) -> dict[str, polars.DataFrame] | None:
     """Call open chromatin peaks with MACS3.
 
     Use this function to call peaks for all cells, for each cell group, or for
@@ -108,9 +117,9 @@ def macs3(
     >>> isinstance(peaks, dict)
     True
     """
-    from MACS3.Signal.PeakDetect import PeakDetect
-    from math import log
     import tempfile
+
+    from MACS3.Signal.PeakDetect import PeakDetect
 
     if isinstance(groupby, str):
         groupby = list(adata.obs[groupby])
@@ -121,7 +130,7 @@ def macs3(
     options = type("MACS3_OPT", (), {})()
     options.info = lambda _: None
     options.debug = lambda _: None
-    options.warn = logging.warn
+    options.warn = logger.warning
     options.name = "MACS3"
     options.bdg_treat = "t"
     options.bdg_control = "c"
@@ -131,7 +140,7 @@ def macs3(
     options.do_SPMR = False
     options.trackline = False
     options.log_pvalue = None
-    options.log_qvalue = log(qvalue, 10) * -1
+    options.log_qvalue = math.log10(qvalue) * -1
     options.PE_MODE = False
 
     options.gsize = adata.uns["reference_sequences"][
@@ -145,10 +154,10 @@ def macs3(
     options.nolambda = nolambda
     options.smalllocal = 1000
     options.largelocal = 10000
-    options.call_summits = False if call_broad_peaks else True
+    options.call_summits = not call_broad_peaks
     options.broad = call_broad_peaks
     if options.broad:
-        options.log_broadcutoff = log(broad_cutoff, 10) * -1
+        options.log_broadcutoff = math.log10(broad_cutoff) * -1
 
     options.fecutoff = 1.0
     options.d = extsize
@@ -165,7 +174,7 @@ def macs3(
             return peaks
 
     with tempfile.TemporaryDirectory(dir=tempdir) as tmpdirname:
-        logging.info("Exporting fragments...")
+        logger.info("Exporting fragments...")
         group_names = list(set(groupby))
         group_idx = {g: str(i) for i, g in enumerate(group_names)}
         fragments = _snapatac2.export_tags(
@@ -182,7 +191,7 @@ def macs3(
 
             tempfile.tempdir = tmpdirname  # Overwrite the default tempdir in MACS3
             merged, reps = _snapatac2.create_fwtrack_obj(tags)
-            options.log_qvalue = log(qvalue, 10) * -1
+            options.log_qvalue = math.log10(qvalue) * -1
             logging.getLogger().setLevel(
                 logging.CRITICAL + 1
             )  # temporarily disable logging
@@ -193,7 +202,7 @@ def macs3(
 
             others = []
             if replicate_qvalue is not None:
-                options.log_qvalue = log(replicate_qvalue, 10) * -1
+                options.log_qvalue = math.log10(replicate_qvalue) * -1
             for x in reps:
                 peakdetect = PeakDetect(treat=x, opt=options)
                 peakdetect.call_peaks()
@@ -203,7 +212,7 @@ def macs3(
             logging.getLogger().setLevel(logging.INFO)  # enable logging
             return _snapatac2.find_reproducible_peaks(merged, others, blacklist)
 
-        logging.info("Calling peaks...")
+        logger.info("Calling peaks...")
         if n_jobs == 1:
             peaks = [_call_peaks(x) for x in fragments.values()]
         else:
@@ -219,10 +228,10 @@ def macs3(
 
 
 def merge_peaks(
-    peaks: dict[str, "polars.DataFrame"],
+    peaks: dict[str, polars.DataFrame],
     chrom_sizes: dict[str, int] | Genome,
     half_width: int = 250,
-) -> "polars.DataFrame":
+) -> polars.DataFrame:
     """Merge group-specific peak calls into a non-overlapping peak set.
 
     Use this function after :func:`macs3` to create a shared peak universe for
@@ -288,6 +297,7 @@ def merge_peaks(
 
 def _par_map(mapper, args, nprocs):
     import time
+
     from multiprocess import get_context
     from tqdm import tqdm
 
@@ -297,7 +307,7 @@ def _par_map(mapper, args, nprocs):
         results = []
         with tqdm(total=len(jobs)) as pbar:
             while len(jobs) > 0:
-                if any(map(lambda p: not p.is_alive(), procs)):
+                if any(not p.is_alive() for p in procs):
                     raise RuntimeError("Some worker process has died unexpectedly.")
 
                 remaining = []

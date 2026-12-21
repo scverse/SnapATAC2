@@ -1,22 +1,30 @@
 from __future__ import annotations
 
-from typing import Literal
-import numpy as np
-from pathlib import Path
 import logging
+from pathlib import Path
+from typing import TYPE_CHECKING, Literal
+
+import numpy as np
 
 from snapatac2._snapatac2 import PyDNAMotif
 from snapatac2._utils import fetch_seq
 from snapatac2.genome import Genome
 from snapatac2.tools._diff import _p_adjust_bh
 
+if TYPE_CHECKING:
+    import polars
+
+
+logger = logging.getLogger(__name__)
+
+
 def motif_enrichment(
     motifs: list[PyDNAMotif],
     regions: dict[str, list[str]],
     genome_fasta: Path | Genome,
     background: list[str] | None = None,
-    method: Literal['binomial', 'hypergeometric'] | None = None,
-) -> dict[str, 'polars.DataFrame']:
+    method: Literal["binomial", "hypergeometric"] | None = None,
+) -> dict[str, polars.DataFrame]:
     """
     Test transcription factor motifs for enrichment in region sets.
 
@@ -60,11 +68,12 @@ def motif_enrichment(
     >>> list(result)
     ['set1']
     """
-    from pyfaidx import Fasta
-    from tqdm import tqdm
-    from scipy.stats import binom, hypergeom
     from math import log2
+
     import polars as pl
+    from pyfaidx import Fasta
+    from scipy.stats import binom, hypergeom
+    from tqdm import tqdm
 
     def count_occurrence(query, idx_map, bound):
         return sum(bound[idx_map[q]] for q in query)
@@ -72,15 +81,17 @@ def motif_enrichment(
     if method is None:
         method = "hypergeometric" if background is None else "binomial"
 
-    all_regions = set(p for ps in regions.values() for p in ps)
+    all_regions = {p for ps in regions.values() for p in ps}
     if background is not None:
         for p in background:
             all_regions.add(p)
     all_regions = list(all_regions)
-    region_to_idx = dict(map(lambda x: (x[1], x[0]), enumerate(all_regions)))
+    region_to_idx = {x[1]: x[0] for x in enumerate(all_regions)}
 
-    logging.info("Fetching {} sequences ...".format(len(all_regions)))
-    genome = genome_fasta.fasta if isinstance(genome_fasta, Genome) else str(genome_fasta)
+    logger.info(f"Fetching {len(all_regions)} sequences ...")
+    genome = (
+        genome_fasta.fasta if isinstance(genome_fasta, Genome) else str(genome_fasta)
+    )
     genome = Fasta(genome, one_based_attributes=False)
     sequences = [fetch_seq(genome, region) for region in all_regions]
 
@@ -93,7 +104,7 @@ def motif_enrichment(
     N_fg = []
     n_bg = []
     N_bg = []
-    logging.info("Computing enrichment ...")
+    logger.info("Computing enrichment ...")
     for motif in tqdm(motifs):
         bound = motif.with_nucl_prob().exists(sequences)
         if background is None:
@@ -102,15 +113,19 @@ def motif_enrichment(
         else:
             total_bg = len(background)
             bound_bg = count_occurrence(background, region_to_idx, bound)
-        
+
         for key, val in regions.items():
             total_fg = len(val)
             bound_fg = count_occurrence(val, region_to_idx, bound)
 
             if bound_fg == 0:
-                log_fc = 0 if bound_bg == 0 else float('-inf')
+                log_fc = 0 if bound_bg == 0 else float("-inf")
             else:
-                log_fc = log2((bound_fg / total_fg) / (bound_bg / total_bg)) if bound_bg > 0 else float('inf')
+                log_fc = (
+                    log2((bound_fg / total_fg) / (bound_bg / total_bg))
+                    if bound_bg > 0
+                    else float("inf")
+                )
 
             motif_id.append(motif.id)
             motif_name.append(motif.name)
@@ -122,7 +137,6 @@ def motif_enrichment(
             n_bg.append(bound_bg)
             N_bg.append(total_bg)
 
-          
     fold_change = np.array(fold_change)
     pval = np.zeros(len(fold_change))
     n_fg = np.array(n_fg)
@@ -132,26 +146,41 @@ def motif_enrichment(
     up_idx = fold_change >= 0
     down_idx = fold_change < 0
     if method == "binomial":
-        pval[up_idx] = binom.sf(n_fg[up_idx] - 1, N_fg[up_idx], n_bg[up_idx] / N_bg[up_idx])
-        pval[down_idx] = binom.cdf(n_fg[down_idx], N_fg[down_idx], n_bg[down_idx] / N_bg[down_idx])
+        pval[up_idx] = binom.sf(
+            n_fg[up_idx] - 1, N_fg[up_idx], n_bg[up_idx] / N_bg[up_idx]
+        )
+        pval[down_idx] = binom.cdf(
+            n_fg[down_idx], N_fg[down_idx], n_bg[down_idx] / N_bg[down_idx]
+        )
     elif method == "hypergeometric":
-        pval[up_idx] = hypergeom.sf(n_fg[up_idx] - 1, N_bg[up_idx], n_bg[up_idx], N_fg[up_idx])
-        pval[down_idx] = hypergeom.cdf(n_fg[down_idx], N_bg[down_idx], n_bg[down_idx], N_fg[down_idx])
+        pval[up_idx] = hypergeom.sf(
+            n_fg[up_idx] - 1, N_bg[up_idx], n_bg[up_idx], N_fg[up_idx]
+        )
+        pval[down_idx] = hypergeom.cdf(
+            n_fg[down_idx], N_bg[down_idx], n_bg[down_idx], N_fg[down_idx]
+        )
     else:
         raise NameError("'method' needs to be 'binomial' or 'hypergeometric'")
     pval = np.clip(pval, 1e-300, 1)
 
-    result = dict(
-        (key, {'id': [], 'name': [], 'family': [], 'log2(fold change)': [], 'p-value': []}) for key in regions.keys()
-    )
+    result = {
+        key: {
+            "id": [],
+            "name": [],
+            "family": [],
+            "log2(fold change)": [],
+            "p-value": [],
+        }
+        for key in regions
+    }
     for i, key in enumerate(group_name):
-        result[key]['id'].append(motif_id[i])
-        result[key]['name'].append(motif_name[i])
-        result[key]['family'].append(motif_family[i])
-        result[key]['log2(fold change)'].append(fold_change[i])
-        result[key]['p-value'].append(float(pval[i]))
+        result[key]["id"].append(motif_id[i])
+        result[key]["name"].append(motif_name[i])
+        result[key]["family"].append(motif_family[i])
+        result[key]["log2(fold change)"].append(fold_change[i])
+        result[key]["p-value"].append(float(pval[i]))
 
-    for key in result.keys():
-        result[key]['adjusted p-value'] = _p_adjust_bh(result[key]['p-value'])
+    for key in result:  # noqa: PLC0206
+        result[key]["adjusted p-value"] = _p_adjust_bh(result[key]["p-value"])
         result[key] = pl.DataFrame(result[key])
     return result

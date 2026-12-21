@@ -82,7 +82,9 @@ def _alignment_score(obsm_list, k=20, random_state=0, downsample_obs=None, n_job
         if obsm.shape[0] == min_obs:
             downsample_obsm_list.append(obsm)
         else:
-            use_obs = np.sort(np.random.choice(range(obsm.shape[0]), min_obs, replace=False))
+            use_obs = np.sort(
+                np.random.choice(range(obsm.shape[0]), min_obs, replace=False)
+            )
             downsample_obsm_list.append(obsm[use_obs, :].copy())
     obsm_list = downsample_obsm_list
 
@@ -122,13 +124,17 @@ def _alignment_score(obsm_list, k=20, random_state=0, downsample_obs=None, n_job
 
     # aggregate alignment per dataset
     alignment_per_cell = pd.Series(alignment_per_cell)
-    alignment_per_dataset = alignment_per_cell.groupby(alignment_per_cell.index // min_obs).mean()
+    alignment_per_dataset = alignment_per_cell.groupby(
+        alignment_per_cell.index // min_obs
+    ).mean()
 
     overall_alignment = alignment_per_cell.mean()
     return overall_alignment, alignment_per_dataset.values
 
 
-def calculate_alignment_score(adata, dataset_col, obsm_key, downsample_obs=None, k=20, random_state=0, n_jobs=-1):
+def calculate_alignment_score(
+    adata, dataset_col, obsm_key, downsample_obs=None, k=20, random_state=0, n_jobs=-1
+):
     """
     Calculate alignment score of multiple datasets.
 
@@ -160,17 +166,33 @@ def calculate_alignment_score(adata, dataset_col, obsm_key, downsample_obs=None,
         obsm_list.append(ds_obsm)
 
     overall_alignment, alignment_per_dataset = _alignment_score(
-        obsm_list=obsm_list, k=k, random_state=random_state, downsample_obs=downsample_obs, n_jobs=n_jobs
+        obsm_list=obsm_list,
+        k=k,
+        random_state=random_state,
+        downsample_obs=downsample_obs,
+        n_jobs=n_jobs,
     )
-    alignment_per_dataset = {ds: score for ds, score in zip(datasets, alignment_per_dataset)}
+    alignment_per_dataset = {
+        ds: score for ds, score in zip(datasets, alignment_per_dataset)
+    }
 
     # save result to adata.uns
-    adata.uns["alignment_score"] = {"overall": overall_alignment, "overall_per_dataset": alignment_per_dataset}
+    adata.uns["alignment_score"] = {
+        "overall": overall_alignment,
+        "overall_per_dataset": alignment_per_dataset,
+    }
     return overall_alignment, pd.Series(alignment_per_dataset)
 
 
 def calculate_cluster_alignment_score(
-    adata, cluster_col, dataset_col, obsm_key, downsample_obs=None, k=20, random_state=0, n_jobs=-1
+    adata,
+    cluster_col,
+    dataset_col,
+    obsm_key,
+    downsample_obs=None,
+    k=20,
+    random_state=0,
+    n_jobs=-1,
 ):
     """
     Calculate alignment score of multiple datasets for each cluster.
@@ -210,9 +232,15 @@ def calculate_cluster_alignment_score(
             obsm_list.append(ds_obsm)
 
         overall_alignment, alignment_per_dataset = _alignment_score(
-            obsm_list=obsm_list, k=k, random_state=random_state, downsample_obs=downsample_obs, n_jobs=n_jobs
+            obsm_list=obsm_list,
+            k=k,
+            random_state=random_state,
+            downsample_obs=downsample_obs,
+            n_jobs=n_jobs,
         )
-        alignment_per_dataset = {ds: score for ds, score in zip(datasets, alignment_per_dataset)}
+        alignment_per_dataset = {
+            ds: score for ds, score in zip(datasets, alignment_per_dataset)
+        }
         cluster_overall[cluster] = overall_alignment
         cluster_per_ds[cluster] = alignment_per_dataset
 
@@ -232,7 +260,9 @@ def calculate_cluster_alignment_score(
     return cluster_overall, cluster_per_ds
 
 
-def calculate_kbet_accept_rate(adata, dataset_col, obsm_key, k=20, test_size=1000, downsample_obs=5000):
+def calculate_kbet_accept_rate(
+    adata, dataset_col, obsm_key, k=20, test_size=1000, downsample_obs=5000
+):
     """
     Calculate the average observed accept rate of KBET test.
 
@@ -320,5 +350,9 @@ def calculate_kbet_accept_rate(adata, dataset_col, obsm_key, k=20, test_size=100
 
     # calculate average observed accept rate
     overall_accept_rate = 1 - stats["kBET.observed"].mean()
-    adata.uns["kbet"] = {"overall_accept_rate": overall_accept_rate, "dataset_col": dataset_col, "obsm_key": obsm_key}
+    adata.uns["kbet"] = {
+        "overall_accept_rate": overall_accept_rate,
+        "dataset_col": dataset_col,
+        "obsm_key": obsm_key,
+    }
     return overall_accept_rate, kbet_result

@@ -1,7 +1,7 @@
 use anndata::ArrayData;
 use numpy::{Ix2, PyReadonlyArray};
 use pyanndata::data::PyArrayData;
-use pyo3::{prelude::*, PyResult};
+use pyo3::{PyResult, prelude::*};
 use snapatac2_core::utils::knn;
 
 #[pyfunction]

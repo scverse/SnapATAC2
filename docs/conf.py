@@ -3,14 +3,15 @@
 import re
 import sys
 
-import snapatac2
 from scverse_doc.registry import intersphinx
+
+import snapatac2
 
 # -- Software version --------------------------------------------------------
 
 # The short X.Y version (including .devXXXX, rcX, b1 suffixes if present)
-version = re.sub(r'(\d+\.\d+)\.\d+(.*)', r'\1\2', snapatac2.__version__)
-version = re.sub(r'(\.dev\d+).*?$', r'\1', version)
+version = re.sub(r"(\d+\.\d+)\.\d+(.*)", r"\1\2", snapatac2.__version__)
+version = re.sub(r"(\.dev\d+).*?$", r"\1", version)
 
 # The full version, including alpha/beta/rc tags.
 release = snapatac2.__version__
@@ -21,20 +22,22 @@ if ".dev" in version:
 else:
     switcher_version = f"{version}"
 
-print(f'Building documentation for SnapATAC2 {release} (short version: {version}, switcher version: {switcher_version})')
+print(
+    f"Building documentation for SnapATAC2 {release} (short version: {version}, switcher version: {switcher_version})"
+)
 
 # -- Project information -----------------------------------------------------
 
-project = 'SnapATAC2'
-source_repository = 'https://github.com/scverse/SnapATAC2'
-source_code_directory = ''
-copyright = '2022-2026, Kai Zhang'
-author = 'Kai Zhang'
+project = "SnapATAC2"
+source_repository = "https://github.com/scverse/SnapATAC2"
+source_code_directory = ""
+copyright = "2022-2026, Kai Zhang"
+author = "Kai Zhang"
 
 # -- General configuration ---------------------------------------------------
 
-suppress_warnings = ['ref.citation']
-default_role = 'code'
+suppress_warnings = ["ref.citation"]
+default_role = "code"
 add_function_parentheses = False
 
 # Add any Sphinx extension module names here, as strings. They can be
@@ -60,37 +63,37 @@ extensions = [
 ]
 
 source_suffix = {
-    '.rst': 'restructuredtext',
-    '.txt': 'markdown',
-    '.md': 'markdown',
+    ".rst": "restructuredtext",
+    ".txt": "markdown",
+    ".md": "markdown",
 }
 
 myst_enable_extensions = [
     "amsmath",
-    #"colon_fence",
-    #"deflist",
+    # "colon_fence",
+    # "deflist",
     "dollarmath",
-    #"fieldlist",
-    #"html_admonition",
-    #"html_image",
-    #"linkify",
-    #"replacements",
-    #"smartquotes",
-    #"strikethrough",
-    #"substitution",
-    #"tasklist",
+    # "fieldlist",
+    # "html_admonition",
+    # "html_image",
+    # "linkify",
+    # "replacements",
+    # "smartquotes",
+    # "strikethrough",
+    # "substitution",
+    # "tasklist",
 ]
 
 # Generate the API documentation when building
 autosummary_generate = True
-autodoc_member_order = 'bysource'
+autodoc_member_order = "bysource"
 # autodoc_default_flags = ['members']
 napoleon_google_docstring = False
 napoleon_numpy_docstring = True
 napoleon_include_init_with_doc = False
 napoleon_use_rtype = True  # having a separate entry generally helps readability
 napoleon_use_param = True
-napoleon_custom_sections = [('Params', 'Parameters')]
+napoleon_custom_sections = [("Params", "Parameters")]
 todo_include_todos = False
 
 intersphinx_mapping = {
@@ -102,49 +105,50 @@ intersphinx_mapping = {
 # Configure autodoc to handle import errors gracefully
 autodoc_mock_imports = []
 
+
 def resolve_py_module(name):
     """Resolve Python module aliases used in documentation."""
-    import sys
-    if name == 'pl':
-        return sys.modules.get('snapatac2.plotting')
-    elif name == 'tl':
-        return sys.modules.get('snapatac2.tools')
-    elif name == 'pp':
-        return sys.modules.get('snapatac2.preprocessing')
-    elif name == 'ex':
-        return sys.modules.get('snapatac2.export')
+    if name == "pl":
+        return sys.modules.get("snapatac2.plotting")
+    elif name == "tl":
+        return sys.modules.get("snapatac2.tools")
+    elif name == "pp":
+        return sys.modules.get("snapatac2.preprocessing")
+    elif name == "ex":
+        return sys.modules.get("snapatac2.export")
     return None
+
 
 def setup(app):
     """Configure Sphinx application."""
     # Register the aliases in sys.modules for Sphinx to find them
     import snapatac2
-    import sys
-    
-    sys.modules['snapatac2.pl'] = snapatac2.pl
-    sys.modules['snapatac2.tl'] = snapatac2.tl
-    sys.modules['snapatac2.pp'] = snapatac2.pp
-    sys.modules['snapatac2.ex'] = snapatac2.ex
 
-smv_branch_whitelist = r'main'  # Include all branches
+    sys.modules["snapatac2.pl"] = snapatac2.pl
+    sys.modules["snapatac2.tl"] = snapatac2.tl
+    sys.modules["snapatac2.pp"] = snapatac2.pp
+    sys.modules["snapatac2.ex"] = snapatac2.ex
+
+
+smv_branch_whitelist = r"main"  # Include all branches
 
 # Add any paths that contain templates here, relative to this directory.
-templates_path = ['_templates']
+templates_path = ["_templates"]
 
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 # This pattern also affects html_static_path and html_extra_path.
-exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 
 # -- Options for HTML output -------------------------------------------------
 
-html_theme = 'scverse'
+html_theme = "scverse"
 html_show_sphinx = False
 html_show_sourcelink = False
-html_static_path = ['_static']
+html_static_path = ["_static"]
 html_css_files = [
-    'css/custom.css',
+    "css/custom.css",
 ]
 
 html_theme_options = {

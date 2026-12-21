@@ -1,13 +1,18 @@
-use crate::utils::{read_genomic_ranges, AnnDataLike};
+use crate::utils::{AnnDataLike, parse_compression, read_genomic_ranges};
 use snapatac2_core::{
-    export::{CoverageOutputFormat, Exporter, Normalization},
-    utils, SnapData,
+    SnapData,
+    export::{
+        BedGraphOptions, CoverageOutputFormat, Exporter, Normalization, NormalizationOptions,
+        OutputFiles,
+    },
+    feature_count::FragmentLengthFilter,
+    utils,
 };
 
 use anndata::Backend;
 use anndata_hdf5::H5;
-use anyhow::{ensure, Result};
-use bed_utils::bed::{io::Reader, map::GIntervalMap, BEDLike, GenomicRange};
+use anyhow::{Result, ensure};
+use bed_utils::bed::{BEDLike, GenomicRange, io::Reader, map::GIntervalMap};
 use pyo3::{prelude::*, pybacked::PyBackedStr};
 use std::ops::Deref;
 use std::str::FromStr;
@@ -16,6 +21,7 @@ use std::{
     path::PathBuf,
 };
 
+#[allow(clippy::too_many_arguments, reason = "signature of a Python function")]
 #[pyfunction]
 #[pyo3(signature = (anndata, barcodes, group_by, dir, prefix, suffix, selections=None,
        min_frag_length=None, max_frag_length=None, compression=None, compression_level=None))]
@@ -37,25 +43,25 @@ pub fn export_fragments(
     let selections = selections
         .as_ref()
         .map(|s| s.iter().map(|x| x.as_ref()).collect());
+    let filter = FragmentLengthFilter {
+        min: min_frag_length,
+        max: max_frag_length,
+    };
+    let output = OutputFiles {
+        dir,
+        prefix,
+        suffix,
+        compression: parse_compression(compression, compression_level)?,
+    };
     macro_rules! run {
         ($data:expr) => {
-            $data.export_fragments(
-                Some(&barcodes),
-                &group_by,
-                selections,
-                min_frag_length,
-                max_frag_length,
-                dir,
-                prefix,
-                suffix,
-                compression.map(|x| utils::Compression::from_str(x).unwrap()),
-                compression_level,
-            )
+            $data.export_fragments(Some(&barcodes), &group_by, selections, filter, output)
         };
     }
     crate::with_anndata!(&anndata, run)
 }
 
+#[allow(clippy::too_many_arguments, reason = "signature of a Python function")]
 #[pyfunction]
 #[pyo3(signature = (anndata, group_by, resolution, dir, prefix, suffix, output_format,
        strategy, selections=None, blacklist=None, normalization=None, include_for_norm=None,
@@ -109,29 +115,48 @@ pub fn export_coverage(
             .collect()
     });
 
-    let normalization = normalization.map(|x| Normalization::from_str(x).unwrap());
+    let normalization = match normalization {
+        Some(method) => Some(NormalizationOptions {
+            method: Normalization::from_str(method).map_err(anyhow::Error::msg)?,
+            include: include_for_norm.as_ref(),
+            exclude: exclude_for_norm.as_ref(),
+        }),
+        None => {
+            ensure!(
+                include_for_norm.is_none() && exclude_for_norm.is_none(),
+                "include_for_norm and exclude_for_norm require a normalization"
+            );
+            None
+        }
+    };
     let output_format = CoverageOutputFormat::from_str(output_format).unwrap();
+    let bedgraph_options = BedGraphOptions {
+        bin_size: resolution as u64,
+        smooth_base,
+        blacklist_regions: black.as_ref(),
+        normalization,
+    };
+    let filter = FragmentLengthFilter {
+        min: min_frag_length,
+        max: max_frag_length,
+    };
+    let output = OutputFiles {
+        dir,
+        prefix,
+        suffix,
+        compression: parse_compression(compression, compression_level)?,
+    };
 
     macro_rules! run {
         ($data:expr) => {
             $data.export_coverage(
                 &group_by,
                 selections,
-                resolution,
-                black.as_ref(),
-                normalization,
-                include_for_norm.as_ref(),
-                exclude_for_norm.as_ref(),
-                min_frag_length,
-                max_frag_length,
+                bedgraph_options,
+                filter,
                 strategy.try_into()?,
-                smooth_base,
-                dir,
-                prefix,
-                suffix,
+                output,
                 output_format,
-                compression.map(|x| utils::Compression::from_str(x).unwrap()),
-                compression_level,
                 temp_dir,
                 num_threads,
             )
@@ -182,8 +207,8 @@ fn get_coverage_helper<A: SnapData>(
                     let start =
                         f.start().max(region.start()).saturating_sub(region.start()) as usize;
                     let end = f.end().min(region.end()).saturating_sub(region.start()) as usize;
-                    for i in start..end {
-                        count[i] += 1.0;
+                    for c in &mut count[start..end] {
+                        *c += 1.0;
                     }
                 });
             });

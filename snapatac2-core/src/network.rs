@@ -80,7 +80,7 @@ where
     B: BEDLike,
 {
     let mut assoc_regions = vec![Vec::new(); promoters.regions.len()];
-    regions.into_iter().for_each(|x| {
+    regions.iter().for_each(|x| {
         promoters
             .regions
             .find_index_of(x)

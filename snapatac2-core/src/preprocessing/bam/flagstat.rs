@@ -129,9 +129,10 @@ pub struct BamQC {
 
 impl BamQC {
     pub fn new(mitochondrion: Option<HashSet<usize>>) -> Self {
-        let mut qc = BamQC::default();
-        qc.mitochondrion = mitochondrion;
-        qc
+        BamQC {
+            mitochondrion,
+            ..BamQC::default()
+        }
     }
 
     pub fn update(&mut self, record: &Record, barcode: &Option<String>) {
@@ -155,21 +156,20 @@ impl BamQC {
         }
 
         self.all_reads_flagstat.add(&flagstat);
-        let is_hq = record.mapping_quality().map_or(true, |x| x.get() >= 30);
+        let is_hq = record.mapping_quality().is_none_or(|x| x.get() >= 30);
         if is_hq {
             self.hq_flagstat.add(&flagstat);
         }
         if barcode.is_some() {
             self.barcoded_reads_flagstat.add(&flagstat);
-            if let Some(rid) = record.reference_sequence_id() {
-                if is_hq
-                    && self
-                        .mitochondrion
-                        .as_ref()
-                        .map_or(false, |x| x.contains(&rid.unwrap()))
-                {
-                    self.mito_flagstat.add(&flagstat);
-                }
+            if let Some(rid) = record.reference_sequence_id()
+                && is_hq
+                && self
+                    .mitochondrion
+                    .as_ref()
+                    .is_some_and(|x| x.contains(&rid.unwrap()))
+            {
+                self.mito_flagstat.add(&flagstat);
             }
         }
     }
@@ -180,7 +180,7 @@ impl BamQC {
     /// - sequenced_read_pairs: number of read pairs in the input BAM file.
     /// - frac_confidently_mapped: Fraction of sequenced reads or read pairs with mapping quality >= 30.
     /// - frac_unmapped: Fraction of sequenced reads or read pairs that have
-    ///                      a valid barcode but could not be mapped to the genome.
+    ///   a valid barcode but could not be mapped to the genome.
     /// - frac_valid_barcode: Fraction of reads or read pairs with barcodes that match the whitelist after error correction.
     pub fn report(&self) -> HashMap<String, f64> {
         let mut result = HashMap::new();
@@ -253,7 +253,7 @@ pub struct AlignmentInfo {
 impl AlignmentInfo {
     pub fn new(rec: &Record, barcode: Option<String>, umi: Option<String>) -> Result<Self> {
         let cigar = rec.cigar();
-        let start: usize = rec.alignment_start().unwrap().unwrap().try_into()?;
+        let start: usize = rec.alignment_start().unwrap().unwrap().into();
         let alignment_start: u32 = start.try_into()?;
         let alignment_span: u32 = cigar.alignment_span()?.try_into()?;
         let alignment_end = alignment_start + alignment_span - 1;
@@ -328,7 +328,7 @@ where
     reads.filter_map(move |r| {
         let barcode = barcode_loc.extract(&r).ok();
         let umi = umi_loc.and_then(|x| x.extract(&r).ok());
-        let is_hq = mapq_filter.map_or(true, |min_q| {
+        let is_hq = mapq_filter.is_none_or(|min_q| {
             let q = r.mapping_quality().map_or(255, |x| x.get());
             q >= min_q
         });
@@ -352,7 +352,7 @@ fn sum_of_qual_score(read: &Record) -> u32 {
     read.quality_scores()
         .as_ref()
         .iter()
-        .map(|x| u8::from(*x) as u32)
+        .map(|x| (*x) as u32)
         .filter(|x| *x >= 15)
         .sum()
 }

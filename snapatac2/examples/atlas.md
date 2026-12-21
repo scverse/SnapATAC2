@@ -51,10 +51,14 @@ snap.pp.filter_doublets(adatas)
 
 # 4. Combine samples into an AnnDataSet and make barcodes unique.
 adataset = snap.AnnDataSet(
-    adatas=[(adata.filename.split("/")[-1].split(".h5ad")[0], adata) for adata in adatas],
+    adatas=[
+        (adata.filename.split("/")[-1].split(".h5ad")[0], adata) for adata in adatas
+    ],
     filename="data.h5ads",
 )
-adataset.obs_names = np.array(adataset.obs["sample"]) + "+" + np.array(adataset.obs_names)
+adataset.obs_names = (
+    np.array(adataset.obs["sample"]) + "+" + np.array(adataset.obs_names)
+)
 
 # 5. Select atlas-level features and compute the initial embedding.
 snap.pp.select_features(adataset, n_features=250000)

@@ -4,10 +4,11 @@ Use harmony to integrate cells from different experiments.
 
 from __future__ import annotations
 
-import numpy as np
-import pandas as pd
 import multiprocessing as mp
 from functools import partial
+
+import numpy as np
+import pandas as pd
 
 import snapatac2._snapatac2 as internal
 from snapatac2._utils import is_anndata
@@ -99,7 +100,7 @@ def harmony(
     mat = mat if use_dims is None else mat[:, use_dims]
 
     # Create a pandas dataframe with the batch information
-    if isinstance(batch, str) or isinstance(batch, list):
+    if isinstance(batch, (str, list)):
         batch = pd.DataFrame(adata.obs[batch])
 
     if groupby is None:

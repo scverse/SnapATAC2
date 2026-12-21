@@ -18,10 +18,10 @@ import pooch
 from scverse_misc.datasets import (
     DatasetEntry,
     FileEntry,
-    fetch as _fetch,
     parse_registry,
     register_loader,
 )
+from scverse_misc.datasets import fetch as _fetch
 
 from snapatac2._snapatac2 import read_motifs
 
@@ -57,10 +57,10 @@ def load(dataset: str, **kwargs: Any):
     """
     base_url, registry = _registry_and_base_url()
     if dataset not in registry:
-        raise KeyError(
-            f"unknown dataset {dataset!r}; known: {sorted(registry)}"
-        )
-    return fetch_with_fallback(registry[dataset], _cache_dir(), base_url=base_url, **kwargs)
+        raise KeyError(f"unknown dataset {dataset!r}; known: {sorted(registry)}")
+    return fetch_with_fallback(
+        registry[dataset], _cache_dir(), base_url=base_url, **kwargs
+    )
 
 
 def fetch_with_fallback(
@@ -87,9 +87,7 @@ def fetch_with_fallback(
         if not fallbacks:
             raise
         alt_files = tuple(
-            replace(f, url=fallbacks[f.name], s3_key=None)
-            if f.name in fallbacks
-            else f
+            replace(f, url=fallbacks[f.name], s3_key=None) if f.name in fallbacks else f
             for f in entry.files
         )
         if alt_files == entry.files:
@@ -107,6 +105,7 @@ def fetch_with_fallback(
 # ---------------------------------------------------------------------------
 # Loaders
 # ---------------------------------------------------------------------------
+
 
 @register_loader("snapatac2")
 def _load_snapatac2_file(

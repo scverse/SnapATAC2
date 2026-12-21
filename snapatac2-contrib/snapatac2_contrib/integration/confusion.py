@@ -22,7 +22,10 @@ def sdi(data):
 
 
 def calculate_direct_confusion(*args, **kwargs):
-    warn("This function is deprecated. Call calculate_overlap_score instead", DeprecationWarning)
+    warn(
+        "This function is deprecated. Call calculate_overlap_score instead",
+        DeprecationWarning,
+    )
     return calculate_overlap_score(*args, **kwargs)
 
 
@@ -57,14 +60,26 @@ def calculate_overlap_score(left_part, right_part):
     right_part.columns = ["cluster", "co_cluster"]
 
     left_confusion = left_part.groupby("cluster")["co_cluster"].value_counts().unstack()
-    right_confusion = right_part.groupby("cluster")["co_cluster"].value_counts().unstack()
+    right_confusion = (
+        right_part.groupby("cluster")["co_cluster"].value_counts().unstack()
+    )
 
-    left_confusion_portion = left_confusion.divide(left_confusion.sum(axis=1), axis=0).fillna(0)
-    right_confusion_portion = right_confusion.divide(right_confusion.sum(axis=1), axis=0).fillna(0)
+    left_confusion_portion = left_confusion.divide(
+        left_confusion.sum(axis=1), axis=0
+    ).fillna(0)
+    right_confusion_portion = right_confusion.divide(
+        right_confusion.sum(axis=1), axis=0
+    ).fillna(0)
 
-    union_index = left_confusion_portion.columns.intersection(right_confusion_portion.columns)
-    left_confusion_portion = left_confusion_portion.reindex(columns=union_index).fillna(0)
-    right_confusion_portion = right_confusion_portion.reindex(columns=union_index).fillna(0)
+    union_index = left_confusion_portion.columns.intersection(
+        right_confusion_portion.columns
+    )
+    left_confusion_portion = left_confusion_portion.reindex(columns=union_index).fillna(
+        0
+    )
+    right_confusion_portion = right_confusion_portion.reindex(
+        columns=union_index
+    ).fillna(0)
 
     records = []
     for left_cluster, left_row in left_confusion_portion.iterrows():
@@ -72,7 +87,9 @@ def calculate_overlap_score(left_part, right_part):
             overlap_value = _get_overlap_score(left_row.values, right_row.values)
             records.append([left_cluster, right_cluster, overlap_value])
 
-    flat_confusion_matrix = pd.DataFrame(records, columns=[original_left_name, original_right_name, "overlap_value"])
+    flat_confusion_matrix = pd.DataFrame(
+        records, columns=[original_left_name, original_right_name, "overlap_value"]
+    )
 
     confusion_matrix = flat_confusion_matrix.pivot(
         index=original_left_name, columns=original_right_name, values="overlap_value"
@@ -112,7 +129,12 @@ def calculate_diagonal_score(confusion_matrix, col_group, row_group):
 
 
 def confusion_matrix_clustering(
-    confusion_matrix, min_value=0.1, max_value=0.9, partition_type=None, resolution=1, seed=0
+    confusion_matrix,
+    min_value=0.1,
+    max_value=0.9,
+    partition_type=None,
+    resolution=1,
+    seed=0,
 ):
     """
     Given a confusion matrix, bi-clustering the matrix using Leiden Algorithm.
@@ -157,7 +179,9 @@ def confusion_matrix_clustering(
     # map id to int
     # row is query, column is reference
     query_idx_map = {c: i for i, c in enumerate(confusion_matrix.index)}
-    ref_idx_map = {c: i + len(query_idx_map) for i, c in enumerate(confusion_matrix.columns)}
+    ref_idx_map = {
+        c: i + len(query_idx_map) for i, c in enumerate(confusion_matrix.columns)
+    }
     confusion_matrix.index = confusion_matrix.index.map(query_idx_map)
     confusion_matrix.columns = confusion_matrix.columns.map(ref_idx_map)
 
@@ -176,7 +200,9 @@ def confusion_matrix_clustering(
         partition_type = la.RBConfigurationVertexPartition
 
     # leiden clustering
-    partition = la.find_partition(h, partition_type, weights="weight", seed=seed, resolution_parameter=resolution)
+    partition = la.find_partition(
+        h, partition_type, weights="weight", seed=seed, resolution_parameter=resolution
+    )
 
     # store output into adata.obs
     groups = np.array(partition.membership)
@@ -189,9 +215,15 @@ def confusion_matrix_clustering(
     ref_group = pd.Series(ref_idx_map).map(idx_to_group).fillna(-1).astype(int)
 
     # also make an ordered confusion matrix
-    confusion_matrix.index = confusion_matrix.index.map({v: k for k, v in query_idx_map.items()})
-    confusion_matrix.columns = confusion_matrix.columns.map({v: k for k, v in ref_idx_map.items()})
-    confusion_matrix = confusion_matrix.loc[query_group.sort_values().index, ref_group.sort_values().index].copy()
+    confusion_matrix.index = confusion_matrix.index.map({
+        v: k for k, v in query_idx_map.items()
+    })
+    confusion_matrix.columns = confusion_matrix.columns.map({
+        v: k for k, v in ref_idx_map.items()
+    })
+    confusion_matrix = confusion_matrix.loc[
+        query_group.sort_values().index, ref_group.sort_values().index
+    ].copy()
 
     # calculate the graph modularity after partition
     from collections import defaultdict

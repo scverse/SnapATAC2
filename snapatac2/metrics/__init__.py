@@ -1,18 +1,21 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal
+
 import numpy as np
 
 import snapatac2
 import snapatac2._snapatac2 as internal
 from snapatac2.genome import Genome
 
+
 def tsse(
     adata: internal.AnnData | list[internal.AnnData],
     gene_anno: Genome | Path,
     *,
-    exclude_chroms: list[str] | str | None = ["chrM", "M"],
+    exclude_chroms: Sequence[str] | None = ("chrM", "M"),
     inplace: bool = True,
     n_jobs: int = 8,
 ) -> np.ndarray | list[np.ndarray] | None:
@@ -38,7 +41,7 @@ def tsse(
     gene_anno : snapatac2.genome.Genome or pathlib.Path
         Genome object with an `annotation` path, or a GTF/GFF annotation file
         path used to define transcription start sites.
-    exclude_chroms : list[str], str, or None, default: ["chrM", "M"]
+    exclude_chroms : Sequence[str] or None, default: ("chrM", "M")
         Chromosome names to exclude when computing the TSS profile. Use None to
         include all chromosomes.
     inplace : bool, default: True
@@ -70,26 +73,29 @@ def tsse(
     Name: tsse, dtype: float64
     """
     gene_anno = gene_anno.annotation if isinstance(gene_anno, Genome) else gene_anno
- 
+
     if isinstance(adata, list):
         result = snapatac2._utils.anndata_par(
             adata,
-            lambda x: tsse(x, gene_anno, exclude_chroms=exclude_chroms, inplace=inplace),
+            lambda x: tsse(
+                x, gene_anno, exclude_chroms=exclude_chroms, inplace=inplace
+            ),
             n_jobs=n_jobs,
         )
     else:
         result = internal.tss_enrichment(adata, gene_anno, exclude_chroms)
-        result['tsse'] = np.array(result['tsse'])
-        result['TSS_profile'] = np.array(result['TSS_profile'])
+        result["tsse"] = np.array(result["tsse"])
+        result["TSS_profile"] = np.array(result["TSS_profile"])
         if inplace:
-            adata.obs["tsse"] = result['tsse']
-            adata.uns['library_tsse'] = result['library_tsse']
-            adata.uns['frac_overlap_TSS'] = result['frac_overlap_TSS']
-            adata.uns['TSS_profile'] = result['TSS_profile']
+            adata.obs["tsse"] = result["tsse"]
+            adata.uns["library_tsse"] = result["library_tsse"]
+            adata.uns["frac_overlap_TSS"] = result["frac_overlap_TSS"]
+            adata.uns["TSS_profile"] = result["TSS_profile"]
     if inplace:
         return None
     else:
         return result
+
 
 def frip(
     adata: internal.AnnData | list[internal.AnnData],
@@ -155,8 +161,8 @@ def frip(
     Name: peaks_frac, dtype: float64
     """
 
-    for k in regions.keys():
-        if isinstance(regions[k], str) or isinstance(regions[k], Path):
+    for k in regions:  # noqa: PLC0206
+        if isinstance(regions[k], (str, Path)):
             regions[k] = internal.read_regions(Path(regions[k]))
         elif not isinstance(regions[k], list):
             regions[k] = list(iter(regions[k]))
@@ -176,6 +182,7 @@ def frip(
         return None
     else:
         return result
+
 
 def frag_size_distr(
     adata: internal.AnnData | list[internal.AnnData],
@@ -240,7 +247,9 @@ def frag_size_distr(
     if isinstance(adata, list):
         return snapatac2._utils.anndata_par(
             adata,
-            lambda x: frag_size_distr(x, add_key=add_key, max_recorded_size=max_recorded_size, inplace=inplace),
+            lambda x: frag_size_distr(
+                x, add_key=add_key, max_recorded_size=max_recorded_size, inplace=inplace
+            ),
             n_jobs=n_jobs,
         )
     else:
@@ -250,10 +259,11 @@ def frag_size_distr(
         else:
             return result
 
+
 def summary_by_chrom(
     adata: internal.AnnData | list[internal.AnnData],
     *,
-    mode: Literal['sum', 'mean', 'count'] = 'count',
+    mode: Literal["sum", "mean", "count"] = "count",
     n_jobs: int = 8,
 ) -> dict[str, np.ndarray]:
     """Compute per-cell summary statistics for each chromosome.

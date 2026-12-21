@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from typing import Literal
-import scipy.sparse as ss
-import numpy as np
 
-import snapatac2
+import numpy as np
+import scipy.sparse as ss
+
 import snapatac2._snapatac2 as internal
 from snapatac2._utils import ensure_igraph, get_igraph_from_adjacency, is_anndata
+
 
 def leiden(
     adata: internal.AnnData | internal.AnnDataSet | ss.spmatrix,
@@ -71,10 +72,11 @@ def leiden(
     True
     """
     ensure_igraph()
-    from igraph import set_random_number_generator
-    from collections import Counter
-    import polars
     import random
+    from collections import Counter
+
+    import polars
+    from igraph import set_random_number_generator
 
     random.seed(random_state)
     set_random_number_generator(random)
@@ -102,12 +104,10 @@ def leiden(
         n_iterations=n_iterations,
     ).membership
 
-    new_cl_id = dict(
-        [
-            (cl, i) if count >= min_cluster_size else (cl, -1)
-            for (i, (cl, count)) in enumerate(Counter(groups).most_common())
-        ]
-    )
+    new_cl_id = dict([
+        (cl, i) if count >= min_cluster_size else (cl, -1)
+        for (i, (cl, count)) in enumerate(Counter(groups).most_common())
+    ])
     for i in range(len(groups)):
         groups[i] = new_cl_id[groups[i]]
 
@@ -185,8 +185,8 @@ def leiden_sweep(
     ['n_clusters', 'resolution', 'silhouette_score']
     """
     ensure_igraph()
-    from sklearn.metrics import silhouette_score
     from multiprocess import get_context
+    from sklearn.metrics import silhouette_score
 
     if is_anndata(adata):
         distances = adata.obsp["distances"]
@@ -214,7 +214,7 @@ def leiden_sweep(
             )
         else:
             score = 0
-        return  {
+        return {
             "resolution": resolution,
             "n_clusters": len(set(groups)),
             "silhouette_score": score,
@@ -222,6 +222,7 @@ def leiden_sweep(
 
     with get_context("spawn").Pool(n_jobs) as p:
         return list(p.imap(_func, resolutions))
+
 
 def kmeans(
     adata: internal.AnnData | internal.AnnDataSet | np.ndarray,
@@ -367,8 +368,8 @@ def hdbscan(
     >>> "hdbscan" in adata.obs
     True
     """
-    import pandas as pd
     import hdbscan
+    import pandas as pd
 
     data = adata.obsm[use_rep][...]
     clusterer = hdbscan.HDBSCAN(
@@ -446,8 +447,8 @@ def dbscan(
     >>> "dbscan" in adata.obs
     True
     """
-    from sklearn.cluster import DBSCAN
     import pandas as pd
+    from sklearn.cluster import DBSCAN
 
     data = adata.obsm[use_rep][...]
 

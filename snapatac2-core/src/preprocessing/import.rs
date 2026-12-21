@@ -18,6 +18,15 @@ use polars::prelude::{Column, DataFrame, Series};
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::collections::{BTreeMap, HashSet};
 
+/// Which barcodes to import.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BarcodeFilter<'a> {
+    /// If specified, only import these barcodes.
+    pub white_list: Option<&'a HashSet<String>>,
+    /// Skip barcodes with fewer unique fragments.
+    pub min_num_fragment: u64,
+}
+
 /// Import fragments
 /// Fragments are reprensented as a sparse matrix with rows as barcodes and columns as genomic coordinates.
 /// Each entry in the matrix encodes the size of the fragment.
@@ -33,8 +42,7 @@ pub fn import_fragments<A, I>(
     is_paired: bool,
     mitochrondrial_dna: &HashSet<String>,
     chrom_sizes: &ChromSizes,
-    white_list: Option<&HashSet<String>>,
-    min_num_fragment: u64,
+    barcode_filter: BarcodeFilter<'_>,
     chunk_size: usize,
 ) -> Result<()>
 where
@@ -65,7 +73,7 @@ where
     let frag_chunked = frag_grouped
         .into_iter()
         .progress_with(spinner)
-        .filter(|(key, _)| white_list.map_or(true, |x| x.contains(key)))
+        .filter(|(key, _)| barcode_filter.white_list.is_none_or(|x| x.contains(key)))
         .chunks(chunk_size);
     let mut arrays = frag_chunked
         .into_iter()
@@ -77,7 +85,7 @@ where
                     data,
                     mitochrondrial_dna,
                     &genome_index,
-                    min_num_fragment,
+                    barcode_filter.min_num_fragment,
                     &mut scanned_barcodes,
                     &mut saved_barcodes,
                     &mut qc,
@@ -87,7 +95,7 @@ where
                     data,
                     mitochrondrial_dna,
                     &genome_index,
-                    min_num_fragment,
+                    barcode_filter.min_num_fragment,
                     &mut scanned_barcodes,
                     &mut saved_barcodes,
                     &mut qc,
@@ -130,7 +138,7 @@ where
         .map(|(barcode, x)| {
             (
                 barcode,
-                count_fragments::<V>(mitochrondrial_dna, &genome_index, x),
+                count_fragments::<V>(mitochrondrial_dna, genome_index, x),
             )
         })
         .collect();
@@ -141,7 +149,7 @@ where
                 panic!("Please sort fragment file by barcodes");
             }
             if q.num_unique_fragment < min_num_fragment {
-                return None;
+                None
             } else {
                 saved_barcodes.push(barcode);
                 qc.push(q);
@@ -178,37 +186,34 @@ where
                 match f.strand().unwrap() {
                     Strand::Reverse => {
                         pos = genome_index.get_position_rev(chrom, (end - 1) as u64);
-                        shift = (-size).try_into().expect(
-                            format!(
+                        shift = (-size).try_into().unwrap_or_else(|_| {
+                            panic!(
                                 "cannot convert size {} to {}",
                                 -size,
                                 std::any::type_name::<V>()
                             )
-                            .as_str(),
-                        );
+                        });
                     }
                     Strand::Forward => {
                         pos = genome_index.get_position_rev(chrom, start as u64);
-                        shift = size.try_into().expect(
-                            format!(
+                        shift = size.try_into().unwrap_or_else(|_| {
+                            panic!(
                                 "cannot convert size {} to {}",
                                 size,
                                 std::any::type_name::<V>()
                             )
-                            .as_str(),
-                        );
+                        });
                     }
                 }
             } else {
                 pos = genome_index.get_position_rev(chrom, start as u64);
-                shift = size.try_into().expect(
-                    format!(
+                shift = size.try_into().unwrap_or_else(|_| {
+                    panic!(
                         "cannot convert size {} to {}",
                         size,
                         std::any::type_name::<V>()
                     )
-                    .as_str(),
-                );
+                });
             }
             values.push((pos, shift));
         }
@@ -354,7 +359,7 @@ where
                         }
                     })
                     .collect::<Vec<_>>();
-                count.sort_by(|x, y| x.0.cmp(&y.0));
+                count.sort_by_key(|x| x.0);
                 (qc, count)
             })
             .unzip();
@@ -377,7 +382,7 @@ where
     let chunked_values = values.chunk_by(|x| x.0.clone());
     let chunked_values = chunked_values
         .into_iter()
-        .filter(|(key, _)| white_list.map_or(true, |x| x.contains(key)))
+        .filter(|(key, _)| white_list.is_none_or(|x| x.contains(key)))
         .progress_with(spinner)
         .chunks(chunk_size);
     let arrays = chunked_values.into_iter().map(|chunk| {

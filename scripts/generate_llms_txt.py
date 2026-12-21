@@ -4,11 +4,8 @@ import argparse
 import sys
 from pathlib import Path
 
-import snapatac2
-
 from auto_api.extractor import extract_api_docs
 from auto_api.markdown import render_markdown
-
 
 PLACEHOLDER = "[PLACE HOLDER]"
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -61,7 +58,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Generate an API function list from auto-api and inject it into llms.txt.",
     )
-    parser.add_argument("--target", default="snapatac2", help="Module/package to extract.")
+    parser.add_argument(
+        "--target", default="snapatac2", help="Module/package to extract."
+    )
     parser.add_argument(
         "--input",
         type=Path,
@@ -130,7 +129,9 @@ def main(argv: list[str] | None = None) -> int:
 
     output_path.write_text(updated, encoding="utf-8")
 
-    function_count = sum(1 for line in bullet_list.splitlines() if line.startswith("- "))
+    function_count = sum(
+        1 for line in bullet_list.splitlines() if line.startswith("- ")
+    )
     print(f"Wrote {function_count} functions to {output_path}")
     return 0
 

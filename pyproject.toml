@@ -1,98 +1,98 @@
+[build-system]
+build-backend = "maturin"
+requires = [ "maturin>=1.4,<2" ]
+
 [project]
 name = "snapatac2"
-authors = [
-    {name = "Kai Zhang", email = "zhangkai33@westlake.edu.cn"}
-]
-maintainers = [
-    {name = "Kai Zhang", email = "zhangkai33@westlake.edu.cn"}
-]
 description = "SnapATAC2: Single-cell epigenomics analysis pipeline"
 readme = "README.md"
-license = {file = "LICENSE"}
+license = { file = "LICENSE" }
+maintainers = [ { name = "Kai Zhang", email = "zhangkai33@westlake.edu.cn" } ]
+authors = [ { name = "Kai Zhang", email = "zhangkai33@westlake.edu.cn" } ]
+requires-python = ">=3.12,<3.15"
 classifiers = [
-    "Programming Language :: Rust",
-    "Programming Language :: Python :: Implementation :: CPython",
-    "Programming Language :: Python :: Implementation :: PyPy",
-    "License :: OSI Approved :: MIT License",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: Implementation :: CPython",
+  "Programming Language :: Python :: Implementation :: PyPy",
+  "Programming Language :: Rust",
 ]
-requires-python = ">=3.12, <3.15"
-dynamic = ["version"]
-
+dynamic = [ "version" ]
 dependencies = [
-    'anndata >= 0.8.0',
-    'kaleido',
-    'multiprocess',
-    'MACS3 >= 3.0.3, < 3.1',
-    'natsort', 
-    'numpy >= 2.0.0, < 3.0.0',
-    'pandas >= 2.2.0, < 3.0.0',
-    'plotly >= 5.19.0, < 7.0.0',
-    'polars >= 1.32, < 2.0',
-    'pooch >= 1.6.0, < 2.0.0',
-    'scverse-misc[datasets] >= 0.1.1, < 0.2',
-    'pyarrow',
-    'pyfaidx >= 0.7.0, < 0.9.0',
-    'rustworkx',
-    'scipy >= 1.4, < 2.0.0',
-    'scikit-learn >= 1.0, < 2.0.0',
-    'tqdm >= 4.62',
-    'typeguard >= 4.0',
+  "anndata>=0.8",
+  "kaleido",
+  "macs3>=3.0.3,<3.1",
+  "multiprocess",
+  "natsort",
+  "numpy>=2,<3",
+  "pandas>=2.2,<3",
+  "plotly>=5.19,<7",
+  "polars>=1.32,<2",
+  "pooch>=1.6,<2",
+  "pyarrow",
+  "pyfaidx>=0.7,<0.9",
+  "rustworkx",
+  "scikit-learn>=1,<2",
+  "scipy>=1.4,<2",
+  "scverse-misc[datasets]>=0.1.1,<0.2",
+  "tqdm>=4.62",
+  "typeguard>=4",
 ]
-
-[build-system]
-requires = ["maturin>=1.4,<2.0"]
-build-backend = "maturin"
-
-[tool.maturin]
-features = ["pyo3/extension-module"]
-manifest-path = "Cargo.toml"
-module-name = "snapatac2._snapatac2"
-include = [
-  { path = "snapatac2/llms.txt", format = ["sdist", "wheel"] },
-  { path = "snapatac2/examples/**/*", format = ["sdist", "wheel"] },
-  { path = "snapatac2/datasets.yaml", format = ["sdist", "wheel"] },
+optional-dependencies.leiden = [ "igraph>=0.10.3" ]
+optional-dependencies.recommend = [
+  "harmonypy>=0.0.9",
+  "magic-impute>=2",
+  "scanpy>=1.9",
+  "scikit-misc>=0.1.3",
+  "snapatac2[leiden]",
+  "umap-learn>=0.5",
+  "xgboost>=1.4",
 ]
-
-[project.urls]
-Homepage = "https://scverse.org/SnapATAC2/index.html"
-Documentation = "https://scverse.org/SnapATAC2/index.html"
-Repository = "https://scverse.org/SnapATAC2/"
-Issues = "https://github.com/scverse/SnapATAC2/issues"
-Changelog = "https://scverse.org/SnapATAC2/version/dev/changelog.html"
-
-[project.optional-dependencies]
-leiden = ["igraph>=0.10.3"]
-recommend = [
-    "snapatac2[leiden]",
-    "harmonypy>=0.0.9",
-    "xgboost>=1.4",
-    "umap-learn>=0.5.0",
-    "scanpy>=1.9",
-    "scikit-misc>=0.1.3",
-    "magic-impute>=2.0",
-]
+urls.Changelog = "https://scverse.org/SnapATAC2/version/dev/changelog.html"
+urls.Documentation = "https://scverse.org/SnapATAC2/index.html"
+urls.Homepage = "https://scverse.org/SnapATAC2/index.html"
+urls.Issues = "https://github.com/scverse/SnapATAC2/issues"
+urls.Repository = "https://scverse.org/SnapATAC2/"
 
 [dependency-groups]
 dev = [
-  {include-group = "test"},
+  { include-group = "test" },
 ]
-
 # For scverse/integration-testing
 test = [
-  "pytest >=8.1.1,<9",
-  "hypothesis >=6.72.4,<7",
-  "igraph >=0.10.3",
+  "hypothesis>=6.72.4,<7",
+  "igraph>=0.10.3",
+  "pytest>=8.1.1,<9",
+]
+docs = [
+  "auto-api @ git+https://github.com/regulatory-genomics/auto-api@3ce76f37730e63d0259edf4e4f968d130f741385",
+  "markupsafe",
+  "myst-parser",
+  "nbsphinx",
+  "pandoc",
+  "pygments",
+  "scverse-doc[theme]>=0.4",
+  "sphinx>9,<10",
+  "sphinx-autodoc-typehints",
+  "sphinx-plotly-directive",
 ]
 
-docs = [
-  "sphinx >9.0.0,<10",
-  "scverse-doc[theme]>=0.4",
-  "pandoc",
-  "nbsphinx",
-  "Pygments",
-  "sphinx-autodoc-typehints",
-  "myst-parser",
-  "markupsafe",
-  "sphinx-plotly-directive",
-  "auto-api @ git+https://github.com/regulatory-genomics/auto-api@3ce76f37730e63d0259edf4e4f968d130f741385",
+[tool.maturin]
+module-name = "snapatac2._snapatac2"
+manifest-path = "Cargo.toml"
+include = [
+  { path = "snapatac2/llms.txt", format = [ "sdist", "wheel" ] },
+  { path = "snapatac2/examples/**/*", format = [ "sdist", "wheel" ] },
+  { path = "snapatac2/datasets.yaml", format = [ "sdist", "wheel" ] },
+]
+features = [ "pyo3/extension-module" ]
+
+[tool.ruff]
+# for hugging brackets: `f([` … `])` instead of one line per bracket
+format.preview = true
+lint.extend-ignore = [
+  "C408", # `dict()` is fine
 ]

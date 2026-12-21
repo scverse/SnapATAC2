@@ -1,6 +1,18 @@
 {
-    "[rust]": {
+    "[rust][python]": {
         "editor.formatOnSave": true,
+    },
+    "[rust]": {
         "editor.defaultFormatter": "rust-lang.rust-analyzer",
     },
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.codeActionsOnSave": {
+            "source.fixAll.ruff": "always",
+            "source.organizeImports.ruff": "always",
+        },
+    },
+    "rust-analyzer.check.command": "clippy",
+    // shared with the prek clippy hook, so neither invalidates maturin’s pyo3 build in target/
+    "rust-analyzer.cargo.targetDir": "target/clippy",
 }

@@ -77,6 +77,20 @@ pub enum BarcodeLocation {
 }
 
 impl BarcodeLocation {
+    /// Build from the mutually exclusive `{name}_tag` and `{name}_regex` options.
+    pub fn from_tag_or_regex(
+        name: &str,
+        tag: Option<[u8; 2]>,
+        regex: Option<&str>,
+    ) -> Result<Option<Self>> {
+        match (tag, regex) {
+            (Some(_), Some(_)) => bail!("Can only set {name}_tag or {name}_regex but not both"),
+            (Some(tag), None) => Ok(Some(Self::InData(Tag::from(tag)))),
+            (None, Some(regex)) => Ok(Some(Self::Regex(Regex::new(regex)?))),
+            (None, None) => Ok(None),
+        }
+    }
+
     pub fn extract(&self, rec: &Record) -> Result<String> {
         match self {
             BarcodeLocation::InData(tag) => match rec
@@ -260,7 +274,7 @@ where
     I: Iterator<Item = AlignmentInfo>,
     F: FnMut(&AlignmentInfo) -> String,
 {
-    pub fn into_fragments<'a>(
+    pub fn drain_fragments<'a>(
         &'a self,
         header: &'a Header,
     ) -> impl Iterator<Item = Vec<Fragment>> + 'a {
@@ -307,7 +321,7 @@ where
                 )
             })
             .collect();
-        result.par_sort_unstable_by(|a, b| BEDLike::compare(a, b));
+        result.par_sort_unstable_by(BEDLike::compare);
         result
     } else {
         rm_dup_single(reads)
@@ -352,7 +366,7 @@ where
                 result.insert(key, (read, score, 1));
             }
             Some(val) => {
-                val.2 = val.2 + 1;
+                val.2 += 1;
                 if val.1 < score {
                     val.0 = read;
                     val.1 = score;
@@ -392,7 +406,7 @@ where
                         result.insert(key, (read1, score1, read2, score2, 1));
                     }
                     Some(val) => {
-                        val.4 = val.4 + 1;
+                        val.4 += 1;
                         if val.1 < score1 {
                             val.0 = read1;
                             val.1 = score1;

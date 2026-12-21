@@ -11,7 +11,9 @@ use num::rational::Ratio;
 use pyanndata::PyAnnData;
 use pyo3::{prelude::*, pybacked::PyBackedStr};
 use snapatac2_core::feature_count::ValueType;
-use snapatac2_core::preprocessing::{PairRead, SingleRead, SummaryType};
+use snapatac2_core::preprocessing::{
+    BarcodeLocation, PairRead, ReadLayout, SingleRead, SummaryType,
+};
 use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::io::{BufRead, BufReader};
@@ -19,13 +21,18 @@ use std::path::PathBuf;
 use std::{collections::BTreeMap, collections::HashSet, ops::Deref, str::FromStr};
 
 use snapatac2_core::{
-    feature_count::{create_gene_matrix, create_peak_matrix, create_tile_matrix, BaseValue},
-    genome::TranscriptParserOptions,
+    QualityControl,
+    feature_count::{
+        BaseValue, BaseValueSummary, CountingOptions, FragmentCounting, FragmentLengthFilter,
+        MatrixInput, create_gene_matrix, create_peak_matrix, create_tile_matrix,
+    },
+    genome::{Promoters, TranscriptParserOptions},
     preprocessing,
     preprocessing::{Contact, Fragment},
-    utils, QualityControl,
+    utils,
 };
 
+#[allow(clippy::too_many_arguments, reason = "signature of a Python function")]
 #[pyfunction]
 #[pyo3(signature = (
     bam_file, output_file, is_paired, shift_left, shift_right, chunk_size,
@@ -58,22 +65,29 @@ pub(crate) fn make_fragment_file(
             panic!("TAG name must contain exactly two characters");
         }
     }
+    let layout = if is_paired {
+        ReadLayout::PairedEnd {
+            shift_left,
+            shift_right,
+        }
+    } else {
+        ReadLayout::SingleEnd // shifts have no effect on single-end reads
+    };
+    let barcode =
+        BarcodeLocation::from_tag_or_regex("barcode", barcode_tag.map(parse_tag), barcode_regex)?
+            .ok_or_else(|| anyhow::anyhow!("Either barcode_tag or barcode_regex must be set"))?;
+    let umi = BarcodeLocation::from_tag_or_regex("umi", umi_tag.map(parse_tag), umi_regex)?;
     let (bam_qc, frag_qc) = preprocessing::make_fragment_file(
         bam_file,
         output_file,
-        is_paired,
-        barcode_tag.map(|x| parse_tag(x)),
-        barcode_regex,
-        umi_tag.map(|x| parse_tag(x)),
-        umi_regex,
-        shift_left,
-        shift_right,
+        layout,
+        barcode,
+        umi,
         mapq,
         chunk_size,
         source,
         mitochondrial_dna.map(|x| x.into_iter().collect()),
-        compression.map(|x| utils::Compression::from_str(x).unwrap()),
-        compression_level,
+        parse_compression(compression, compression_level)?,
         temp_dir,
     )?;
     Ok(bam_qc
@@ -87,7 +101,7 @@ fn read_fragments(fragment_file: &PathBuf, is_paired: bool) -> Box<dyn Iterator<
     if is_paired {
         Box::new(
             bed::io::Reader::new(
-                utils::open_file_for_read(&fragment_file),
+                utils::open_file_for_read(fragment_file),
                 Some("#".to_string()),
             )
             .into_records::<PairRead>()
@@ -96,7 +110,7 @@ fn read_fragments(fragment_file: &PathBuf, is_paired: bool) -> Box<dyn Iterator<
     } else {
         Box::new(
             bed::io::Reader::new(
-                utils::open_file_for_read(&fragment_file),
+                utils::open_file_for_read(fragment_file),
                 Some("#".to_string()),
             )
             .into_records::<SingleRead>()
@@ -105,6 +119,7 @@ fn read_fragments(fragment_file: &PathBuf, is_paired: bool) -> Box<dyn Iterator<
     }
 }
 
+#[allow(clippy::too_many_arguments, reason = "signature of a Python function")]
 #[pyfunction]
 #[pyo3(signature = (
     anndata, fragment_file, is_paired, chrom_size, mitochondrial_dna, min_num_fragment,
@@ -123,7 +138,7 @@ pub(crate) fn import_fragments(
     tempdir: Option<PathBuf>,
 ) -> Result<()> {
     let mitochondrial_dna: HashSet<String> = mitochondrial_dna.into_iter().collect();
-    let final_white_list = if fragment_is_sorted_by_name || min_num_fragment <= 0 {
+    let final_white_list = if fragment_is_sorted_by_name || min_num_fragment == 0 {
         white_list
     } else {
         let mut barcode_count =
@@ -166,8 +181,10 @@ pub(crate) fn import_fragments(
                 is_paired,
                 &mitochondrial_dna,
                 &chrom_sizes,
-                final_white_list.as_ref(),
-                min_num_fragment,
+                preprocessing::BarcodeFilter {
+                    white_list: final_white_list.as_ref(),
+                    min_num_fragment,
+                },
                 chunk_size,
             )?
         };
@@ -287,6 +304,7 @@ pub(crate) fn import_values(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments, reason = "signature of a Python function")]
 #[pyfunction]
 #[pyo3(signature = (
     anndata, bin_size, chunk_size, strategy, val_type, summuary_type, exclude_chroms=None,
@@ -307,6 +325,13 @@ pub(crate) fn mk_tile_matrix(
     let exclude_chroms = exclude_chroms
         .as_ref()
         .map(|s| s.iter().map(|x| x.as_ref()).collect::<Vec<_>>());
+    let counting = counting_options(
+        strategy,
+        min_fragment_size,
+        max_fragment_size,
+        val_type,
+        summuary_type,
+    )?;
     macro_rules! run {
         ($data:expr) => {
             if let Some(out) = out {
@@ -317,11 +342,7 @@ pub(crate) fn mk_tile_matrix(
                             bin_size,
                             chunk_size,
                             exclude_chroms.as_ref().map(|x| x.as_slice()),
-                            min_fragment_size,
-                            max_fragment_size,
-                            strategy.try_into()?,
-                            str_to_value_type(val_type),
-                            str_to_summary_type(summuary_type),
+                            counting,
                             Some($out_data),
                         )?
                     };
@@ -333,11 +354,7 @@ pub(crate) fn mk_tile_matrix(
                     bin_size,
                     chunk_size,
                     exclude_chroms.as_ref().map(|x| x.as_slice()),
-                    min_fragment_size,
-                    max_fragment_size,
-                    strategy.try_into()?,
-                    str_to_value_type(val_type),
-                    str_to_summary_type(summuary_type),
+                    counting,
                     None::<&PyAnnData>,
                 )?;
             }
@@ -346,6 +363,37 @@ pub(crate) fn mk_tile_matrix(
 
     crate::with_anndata!(&anndata, run);
     Ok(())
+}
+
+/// Combine the Python counting arguments of the `mk_*_matrix` functions.
+fn fragment_counting(
+    strategy: &str,
+    min_fragment_size: Option<u64>,
+    max_fragment_size: Option<u64>,
+) -> Result<FragmentCounting> {
+    Ok(FragmentCounting {
+        strategy: strategy.try_into()?,
+        length: FragmentLengthFilter {
+            min: min_fragment_size,
+            max: max_fragment_size,
+        },
+    })
+}
+
+fn counting_options(
+    strategy: &str,
+    min_fragment_size: Option<u64>,
+    max_fragment_size: Option<u64>,
+    val_type: &str,
+    summary_type: &str,
+) -> Result<CountingOptions> {
+    Ok(CountingOptions {
+        fragments: fragment_counting(strategy, min_fragment_size, max_fragment_size)?,
+        base_values: BaseValueSummary {
+            value_type: str_to_value_type(val_type),
+            summary_type: str_to_summary_type(summary_type),
+        },
+    })
 }
 
 fn str_to_value_type(ty: &str) -> ValueType {
@@ -366,6 +414,7 @@ fn str_to_summary_type(ty: &str) -> SummaryType {
     }
 }
 
+#[allow(clippy::too_many_arguments, reason = "signature of a Python function")]
 #[pyfunction]
 #[pyo3(signature = (
     anndata, peaks, chunk_size, use_x, strategy, val_type, summuary_type,
@@ -386,40 +435,29 @@ pub(crate) fn mk_peak_matrix(
     let peaks = peaks
         .try_iter()?
         .map(|x| GenomicRange::from_str(x.unwrap().extract().unwrap()).unwrap());
+    let input = if use_x {
+        MatrixInput::X
+    } else {
+        MatrixInput::Data(counting_options(
+            strategy,
+            min_fragment_size,
+            max_fragment_size,
+            val_type,
+            summuary_type,
+        )?)
+    };
 
     macro_rules! run {
         ($data:expr) => {
             if let Some(out) = out {
                 macro_rules! run2 {
                     ($out_data:expr) => {
-                        create_peak_matrix(
-                            $data,
-                            peaks,
-                            chunk_size,
-                            strategy.try_into()?,
-                            str_to_value_type(val_type),
-                            str_to_summary_type(summuary_type),
-                            min_fragment_size,
-                            max_fragment_size,
-                            Some($out_data),
-                            use_x,
-                        )?
+                        create_peak_matrix($data, peaks, chunk_size, input, Some($out_data))?
                     };
                 }
                 crate::with_anndata!(&out, run2);
             } else {
-                create_peak_matrix(
-                    $data,
-                    peaks,
-                    chunk_size,
-                    strategy.try_into()?,
-                    str_to_value_type(val_type),
-                    str_to_summary_type(summuary_type),
-                    min_fragment_size,
-                    max_fragment_size,
-                    None::<&PyAnnData>,
-                    use_x,
-                )?;
+                create_peak_matrix($data, peaks, chunk_size, input, None::<&PyAnnData>)?;
             }
         };
     }
@@ -427,6 +465,7 @@ pub(crate) fn mk_peak_matrix(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments, reason = "signature of a Python function")]
 #[pyfunction]
 #[pyo3(signature = (
     anndata, gff_file, chunk_size, use_x, id_type, upstream, downstream, include_gene_body,
@@ -457,7 +496,21 @@ pub(crate) fn mk_gene_matrix(
         gene_name_key,
         gene_id_key,
     };
-    let transcripts = read_transcripts(gff_file, &options);
+    let promoters = Promoters::new(
+        read_transcripts(gff_file, &options),
+        upstream,
+        downstream,
+        include_gene_body,
+    );
+    let input = if use_x {
+        MatrixInput::X
+    } else {
+        MatrixInput::Data(fragment_counting(
+            strategy,
+            min_fragment_size,
+            max_fragment_size,
+        )?)
+    };
     macro_rules! run {
         ($data:expr) => {
             if let Some(out) = out {
@@ -465,17 +518,11 @@ pub(crate) fn mk_gene_matrix(
                     ($out_data:expr) => {
                         create_gene_matrix(
                             $data,
-                            transcripts,
+                            &promoters,
                             id_type,
-                            upstream,
-                            downstream,
-                            include_gene_body,
                             chunk_size,
-                            strategy.try_into()?,
-                            min_fragment_size,
-                            max_fragment_size,
+                            input,
                             Some($out_data),
-                            use_x,
                         )?
                     };
                 }
@@ -483,17 +530,11 @@ pub(crate) fn mk_gene_matrix(
             } else {
                 create_gene_matrix(
                     $data,
-                    transcripts,
+                    &promoters,
                     id_type,
-                    upstream,
-                    downstream,
-                    include_gene_body,
                     chunk_size,
-                    strategy.try_into()?,
-                    min_fragment_size,
-                    max_fragment_size,
+                    input,
                     None::<&PyAnnData>,
-                    use_x,
                 )?;
             }
         };
@@ -552,7 +593,7 @@ pub(crate) fn add_frip(
     let trees: Vec<_> = regions
         .values()
         .map(|x| {
-            x.into_iter()
+            x.iter()
                 .map(|y| (GenomicRange::from_str(y).unwrap(), ()))
                 .collect()
         })
