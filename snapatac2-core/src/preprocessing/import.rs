@@ -178,22 +178,34 @@ where
                 match f.strand().unwrap() {
                     Strand::Reverse => {
                         pos = genome_index.get_position_rev(chrom, (end - 1) as u64);
-                        shift = (-size).try_into().unwrap_or_else(|_| panic!("cannot convert size {} to {}",
+                        shift = (-size).try_into().unwrap_or_else(|_| {
+                            panic!(
+                                "cannot convert size {} to {}",
                                 -size,
-                                std::any::type_name::<V>()));
+                                std::any::type_name::<V>()
+                            )
+                        });
                     }
                     Strand::Forward => {
                         pos = genome_index.get_position_rev(chrom, start as u64);
-                        shift = size.try_into().unwrap_or_else(|_| panic!("cannot convert size {} to {}",
+                        shift = size.try_into().unwrap_or_else(|_| {
+                            panic!(
+                                "cannot convert size {} to {}",
                                 size,
-                                std::any::type_name::<V>()));
+                                std::any::type_name::<V>()
+                            )
+                        });
                     }
                 }
             } else {
                 pos = genome_index.get_position_rev(chrom, start as u64);
-                shift = size.try_into().unwrap_or_else(|_| panic!("cannot convert size {} to {}",
+                shift = size.try_into().unwrap_or_else(|_| {
+                    panic!(
+                        "cannot convert size {} to {}",
                         size,
-                        std::any::type_name::<V>()));
+                        std::any::type_name::<V>()
+                    )
+                });
             }
             values.push((pos, shift));
         }

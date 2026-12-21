@@ -1,7 +1,7 @@
 use itertools::Itertools;
 use std::{
     default::Default,
-    io::{Error, ErrorKind},
+    io::Error,
     str::FromStr,
 };
 

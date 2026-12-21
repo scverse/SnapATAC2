@@ -223,12 +223,7 @@ where
     let data: Box<dyn ExactSizeIterator<Item = Result<ArrayData>>>;
     let ids: Vec<String>;
     let gene_names: Option<Vec<String>> = if id_type == "transcript" {
-        Some(
-            transcript_counter
-                .gene_names()
-                .iter().cloned()
-                .collect(),
-        )
+        Some(transcript_counter.gene_names().to_vec())
     } else {
         None
     };

@@ -163,13 +163,13 @@ impl BamQC {
             self.barcoded_reads_flagstat.add(&flagstat);
             if let Some(rid) = record.reference_sequence_id()
                 && is_hq
-                    && self
-                        .mitochondrion
-                        .as_ref()
-                        .is_some_and(|x| x.contains(&rid.unwrap()))
-                {
-                    self.mito_flagstat.add(&flagstat);
-                }
+                && self
+                    .mitochondrion
+                    .as_ref()
+                    .is_some_and(|x| x.contains(&rid.unwrap()))
+            {
+                self.mito_flagstat.add(&flagstat);
+            }
         }
     }
 

@@ -67,9 +67,7 @@ impl Transcript {
     pub fn get_tss(&self) -> Option<usize> {
         match self.strand {
             Strand::Forward => Some(<Position as Into<usize>>::into(self.left) - 1),
-            Strand::Reverse => {
-                Some(<Position as Into<usize>>::into(self.right) - 1)
-            }
+            Strand::Reverse => Some(<Position as Into<usize>>::into(self.right) - 1),
             _ => None,
         }
     }
@@ -165,10 +163,8 @@ impl Promoters {
         let regions = transcripts
             .iter()
             .map(|transcript| {
-                let left =
-                    (<Position as Into<usize>>::into(transcript.left) - 1) as u64;
-                let right =
-                    (<Position as Into<usize>>::into(transcript.right) - 1) as u64;
+                let left = (<Position as Into<usize>>::into(transcript.left) - 1) as u64;
+                let right = (<Position as Into<usize>>::into(transcript.right) - 1) as u64;
                 let (start, end) = match transcript.strand {
                     Strand::Forward => (
                         left.saturating_sub(upstream),

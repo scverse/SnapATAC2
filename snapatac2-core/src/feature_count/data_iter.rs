@@ -463,7 +463,6 @@ where
         let genome_size = ori_index.len();
         let new_size = index.len();
         self.coverage.map(move |mat| {
-            
             if self.resolution <= 1 {
                 mat.map(|x| T::from_u32(*x).unwrap())
             } else {
