@@ -29,6 +29,7 @@ use snapatac2_core::{
     utils,
 };
 
+#[allow(clippy::too_many_arguments, reason = "signature of a Python function")]
 #[pyfunction]
 #[pyo3(signature = (
     bam_file, output_file, is_paired, shift_left, shift_right, chunk_size,
@@ -115,6 +116,7 @@ fn read_fragments(fragment_file: &PathBuf, is_paired: bool) -> Box<dyn Iterator<
     }
 }
 
+#[allow(clippy::too_many_arguments, reason = "signature of a Python function")]
 #[pyfunction]
 #[pyo3(signature = (
     anndata, fragment_file, is_paired, chrom_size, mitochondrial_dna, min_num_fragment,
@@ -297,6 +299,7 @@ pub(crate) fn import_values(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments, reason = "signature of a Python function")]
 #[pyfunction]
 #[pyo3(signature = (
     anndata, bin_size, chunk_size, strategy, val_type, summuary_type, exclude_chroms=None,
@@ -376,6 +379,7 @@ fn str_to_summary_type(ty: &str) -> SummaryType {
     }
 }
 
+#[allow(clippy::too_many_arguments, reason = "signature of a Python function")]
 #[pyfunction]
 #[pyo3(signature = (
     anndata, peaks, chunk_size, use_x, strategy, val_type, summuary_type,
@@ -437,6 +441,7 @@ pub(crate) fn mk_peak_matrix(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments, reason = "signature of a Python function")]
 #[pyfunction]
 #[pyo3(signature = (
     anndata, gff_file, chunk_size, use_x, id_type, upstream, downstream, include_gene_body,

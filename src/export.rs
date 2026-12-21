@@ -20,6 +20,7 @@ use std::{
     path::PathBuf,
 };
 
+#[allow(clippy::too_many_arguments, reason = "signature of a Python function")]
 #[pyfunction]
 #[pyo3(signature = (anndata, barcodes, group_by, dir, prefix, suffix, selections=None,
        min_frag_length=None, max_frag_length=None, compression=None, compression_level=None))]
@@ -59,6 +60,7 @@ pub fn export_fragments(
     crate::with_anndata!(&anndata, run)
 }
 
+#[allow(clippy::too_many_arguments, reason = "signature of a Python function")]
 #[pyfunction]
 #[pyo3(signature = (anndata, group_by, resolution, dir, prefix, suffix, output_format,
        strategy, selections=None, blacklist=None, normalization=None, include_for_norm=None,

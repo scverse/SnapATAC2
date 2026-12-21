@@ -121,6 +121,7 @@ fn spectral_mf(
     Ok((v, u, degree_inv))
 }
 
+#[allow(clippy::too_many_arguments, reason = "signature of a Python function")]
 #[pyfunction]
 pub(crate) fn spectral_embedding_nystrom<'py>(
     py: Python<'py>,
