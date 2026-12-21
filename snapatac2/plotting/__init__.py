@@ -13,6 +13,8 @@ from snapatac2.tools._misc import aggregate_X
 from ._base import heatmap, kde2d, render_plot, scatter, scatter3d
 from ._network import network_edge_stat, network_scores
 
+logger = logging.getLogger(__name__)
+
 __all__ = [
     "coverage",
     "frag_size_distr",
@@ -218,7 +220,7 @@ def frag_size_distr(
 
     if is_anndata(adata):
         if use_rep not in adata.uns or len(adata.uns[use_rep]) <= max_recorded_size:
-            logging.info("Computing fragment size distribution...")
+            logger.info("Computing fragment size distribution...")
             snapatac2.metrics.frag_size_distr(
                 adata, add_key=use_rep, max_recorded_size=max_recorded_size
             )
@@ -370,7 +372,7 @@ def regions(
     peaks = np.concatenate([[x for x in p] for p in peaks.values()])
     n = len(peaks)
     if n > 50000:
-        logging.warning(f"Input contains {n} peaks, only 50000 peaks will be plotted.")
+        logger.warning(f"Input contains {n} peaks, only 50000 peaks will be plotted.")
         np.random.seed(0)
         indices = np.random.choice(n, 50000, replace=False)
         peaks = peaks[sorted(indices)]

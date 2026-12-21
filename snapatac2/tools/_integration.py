@@ -6,6 +6,8 @@ import numpy as np
 
 from snapatac2._snapatac2 import AnnData, AnnDataSet
 
+logger = logging.getLogger(__name__)
+
 
 def transfer_labels(
     adata: AnnData | AnnDataSet,
@@ -71,7 +73,7 @@ def transfer_labels(
         else np.array(labels, copy=True)
     )
     if (labs != None).all():
-        logging.warning("Nothing to do, because every cell has a label.")
+        logger.warning("Nothing to do, because every cell has a label.")
         return None
 
     embedding = adata.obsm[use_rep] if isinstance(use_rep, str) else use_rep

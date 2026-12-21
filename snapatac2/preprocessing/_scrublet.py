@@ -13,6 +13,8 @@ from snapatac2.tools._embedding import spectral
 
 from .._utils import anndata_par
 
+logger = logging.getLogger(__name__)
+
 
 def scrublet(
     adata: internal.AnnData | list[internal.AnnData],
@@ -251,7 +253,7 @@ def filter_doublets(
 
     doublet_rate = np.mean(is_doublet)
     if verbose:
-        logging.info(f"Detected doublet rate = {doublet_rate * 100:.3f}%")
+        logger.info(f"Detected doublet rate = {doublet_rate * 100:.3f}%")
 
     if inplace:
         adata.uns["doublet_rate"] = doublet_rate
@@ -307,7 +309,7 @@ def scrub_doublets_core(
     total_counts_obs = count_matrix.sum(1).A.squeeze()
 
     if verbose:
-        logging.info("Simulating doublets...")
+        logger.info("Simulating doublets...")
     (count_matrix_sim, _total_counts_sim, _) = simulate_doublets(
         count_matrix,
         total_counts_obs,
@@ -317,7 +319,7 @@ def scrub_doublets_core(
     )
 
     if verbose:
-        logging.info("Spectral embedding ...")
+        logger.info("Spectral embedding ...")
     n = count_matrix.shape[0]
     merged_matrix = ss.vstack([count_matrix, count_matrix_sim])
     del count_matrix_sim
@@ -333,7 +335,7 @@ def scrub_doublets_core(
     manifold_sim = manifold[n:,]
 
     if verbose:
-        logging.info("Calculating doublet scores...")
+        logger.info("Calculating doublet scores...")
     doublet_scores_obs, doublet_scores_sim = calculate_doublet_scores(
         manifold_obs,
         manifold_sim,
@@ -537,7 +539,7 @@ def get_doublet_probability(
     ).fit(X)
 
     if verbose:
-        logging.info(f"GMM means: {gmm.means_}")
+        logger.info(f"GMM means: {gmm.means_}")
 
     i = np.argmax(gmm.means_)
     return gmm.predict_proba(doublet_scores.reshape((-1, 1)))[:, i]

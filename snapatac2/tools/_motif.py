@@ -11,6 +11,8 @@ from snapatac2._utils import fetch_seq
 from snapatac2.genome import Genome
 from snapatac2.tools._diff import _p_adjust_bh
 
+logger = logging.getLogger(__name__)
+
 
 def motif_enrichment(
     motifs: list[PyDNAMotif],
@@ -82,7 +84,7 @@ def motif_enrichment(
     all_regions = list(all_regions)
     region_to_idx = {x[1]: x[0] for x in enumerate(all_regions)}
 
-    logging.info(f"Fetching {len(all_regions)} sequences ...")
+    logger.info(f"Fetching {len(all_regions)} sequences ...")
     genome = (
         genome_fasta.fasta if isinstance(genome_fasta, Genome) else str(genome_fasta)
     )
@@ -98,7 +100,7 @@ def motif_enrichment(
     N_fg = []
     n_bg = []
     N_bg = []
-    logging.info("Computing enrichment ...")
+    logger.info("Computing enrichment ...")
     for motif in tqdm(motifs):
         bound = motif.with_nucl_prob().exists(sequences)
         if background is None:

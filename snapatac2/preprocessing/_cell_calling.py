@@ -5,6 +5,8 @@ import logging
 import numpy as np
 import scipy.stats as sp_stats
 
+logger = logging.getLogger(__name__)
+
 MIN_RECOVERED_CELLS_PER_GEM_GROUP = 50
 MAX_RECOVERED_CELLS_PER_GEM_GROUP = 1 << 18
 
@@ -65,7 +67,7 @@ def filter_cellular_barcodes_ordmag(
 
     nonzero_bc_counts = bc_counts[bc_counts > 0]
     if len(nonzero_bc_counts) == 0:
-        logging.warning(
+        logger.warning(
             "All barcodes do not have enough reads for ordmag, allowing no bcs through"
         )
         return [], metrics
@@ -94,10 +96,10 @@ def filter_cellular_barcodes_ordmag(
         recovered_cells = max(
             int(np.round(recovered_cells)), MIN_RECOVERED_CELLS_PER_GEM_GROUP
         )
-        logging.info(f"Found recovered_cells = {recovered_cells} with loss = {loss}")
+        logger.info(f"Found recovered_cells = {recovered_cells} with loss = {loss}")
     else:
         recovered_cells = max(recovered_cells, MIN_RECOVERED_CELLS_PER_GEM_GROUP)
-        logging.info(f"Using provided recovered_cells = {recovered_cells}")
+        logger.info(f"Using provided recovered_cells = {recovered_cells}")
 
     baseline_bc_idx = int(
         np.round(float(recovered_cells) * (1 - ordmag_recovered_cells_quantile))

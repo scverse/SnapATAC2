@@ -19,6 +19,8 @@ from snapatac2._snapatac2 import (
 from snapatac2._utils import ensure_igraph, fetch_seq
 from snapatac2.genome import Genome
 
+logger = logging.getLogger(__name__)
+
 __all__ = [
     "LinkData",
     "NodeData",
@@ -365,14 +367,14 @@ def add_tf_binding(
         for i in network.node_indices()
         if network[i].type == "region"
     ]
-    logging.info(f"Fetching {len(regions)} sequences ...")
+    logger.info(f"Fetching {len(regions)} sequences ...")
     genome = (
         genome_fasta.fasta if isinstance(genome_fasta, Genome) else str(genome_fasta)
     )
     genome = Fasta(genome, one_based_attributes=False)
     sequences = [fetch_seq(genome, region) for _, region in regions]
 
-    logging.info(f"Searching for the binding sites of {len(motifs)} motifs ...")
+    logger.info(f"Searching for the binding sites of {len(motifs)} motifs ...")
     for motif in tqdm(motifs):
         bound = motif.with_nucl_prob().exists(sequences, pvalue=pvalue)
         if any(bound):
@@ -539,7 +541,7 @@ def prune_network(
                 remove.append(nid)
         if len(remove) > 0:
             graph.remove_nodes_from(remove)
-            logging.info(f"Removed {len(remove)} isolated nodes.")
+            logger.info(f"Removed {len(remove)} isolated nodes.")
 
     return graph
 
@@ -730,7 +732,6 @@ def _get_data_iter(
     scale_X: bool = False,
     scale_Y: bool = False,
 ) -> _DataPairIter:
-    """ """
     from scipy.stats import zscore
 
     def get_mat(nids, node_getter, gene_mat, peak_mat):
@@ -796,11 +797,11 @@ def _get_data_iter(
 
     if scale_X:
         if sp.issparse(mat_X):
-            logging.warning("Try to scale a sparse matrix")
+            logger.warning("Try to scale a sparse matrix")
         mat_X = zscore(mat_X, axis=0)
     if scale_Y:
         if sp.issparse(mat_Y):
-            logging.warning("Try to scale a sparse matrix")
+            logger.warning("Try to scale a sparse matrix")
         mat_Y = zscore(mat_Y, axis=0)
 
     return _DataPairIter(

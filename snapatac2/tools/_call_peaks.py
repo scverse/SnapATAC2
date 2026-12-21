@@ -8,6 +8,8 @@ from snapatac2 import _snapatac2
 from snapatac2._snapatac2 import AnnData, AnnDataSet
 from snapatac2.genome import Genome
 
+logger = logging.getLogger(__name__)
+
 
 def macs3(
     adata: AnnData | AnnDataSet,
@@ -123,7 +125,7 @@ def macs3(
     options = type("MACS3_OPT", (), {})()
     options.info = lambda _: None
     options.debug = lambda _: None
-    options.warn = logging.warn
+    options.warn = logger.warning
     options.name = "MACS3"
     options.bdg_treat = "t"
     options.bdg_control = "c"
@@ -167,7 +169,7 @@ def macs3(
             return peaks
 
     with tempfile.TemporaryDirectory(dir=tempdir) as tmpdirname:
-        logging.info("Exporting fragments...")
+        logger.info("Exporting fragments...")
         group_names = list(set(groupby))
         group_idx = {g: str(i) for i, g in enumerate(group_names)}
         fragments = _snapatac2.export_tags(
@@ -205,7 +207,7 @@ def macs3(
             logging.getLogger().setLevel(logging.INFO)  # enable logging
             return _snapatac2.find_reproducible_peaks(merged, others, blacklist)
 
-        logging.info("Calling peaks...")
+        logger.info("Calling peaks...")
         if n_jobs == 1:
             peaks = [_call_peaks(x) for x in fragments.values()]
         else:

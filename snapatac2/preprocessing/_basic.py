@@ -13,6 +13,8 @@ import snapatac2._snapatac2 as internal
 from snapatac2.genome import Genome
 from snapatac2.preprocessing._cell_calling import filter_cellular_barcodes_ordmag
 
+logger = logging.getLogger(__name__)
+
 __all__ = [
     "add_tile_matrix",
     "call_cells",
@@ -895,7 +897,7 @@ def select_features(
         result |= whitelist
 
     if verbose:
-        logging.info(f"Selected {result.sum()} features.")
+        logger.info(f"Selected {result.sum()} features.")
 
     if inplace:
         adata.var["selected"] = result

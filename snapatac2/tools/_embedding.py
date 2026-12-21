@@ -11,6 +11,8 @@ import scipy as sp
 import snapatac2._snapatac2 as internal
 from snapatac2._utils import is_anndata
 
+logger = logging.getLogger(__name__)
+
 __all__ = ["multi_spectral", "spectral", "umap"]
 
 
@@ -251,7 +253,7 @@ def spectral(
             model.fit(X)
             evals, evecs = model.transform()
     else:
-        logging.info("Perform spectral embedding using the Nystrom algorithm...")
+        logger.info("Perform spectral embedding using the Nystrom algorithm...")
         if distance_metric == "cosine":
             if sample_method == "random":
                 weighted_by_degree = False
@@ -338,12 +340,12 @@ class Spectral:
         self.sample = mat
         self.in_dim = mat.shape[1]
         if verbose > 0:
-            logging.info("Compute similarity matrix")
+            logger.info("Compute similarity matrix")
         A = self.compute_similarity(mat)
 
         if self.distance == "jaccard":
             if verbose > 0:
-                logging.info("Normalization")
+                logger.info("Normalization")
             self.coverage = mat.sum(axis=1) / self.in_dim
             self.normalizer = JaccardNormalizer(A, self.coverage)
             self.normalizer.normalize(A, self.coverage, self.coverage)
@@ -360,7 +362,7 @@ class Spectral:
         np.divide(A, D.T, out=A)
 
         if verbose > 0:
-            logging.info("Perform decomposition")
+            logger.info("Perform decomposition")
         evals, evecs = sp.sparse.linalg.eigsh(A, self.out_dim, which="LM")
         ix = evals.argsort()[::-1]
         self.evals = np.real(evals[ix])

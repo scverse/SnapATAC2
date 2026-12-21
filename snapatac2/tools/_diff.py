@@ -9,6 +9,8 @@ from scipy.stats import chi2, norm, zscore
 from snapatac2._snapatac2 import AnnData, AnnDataSet
 from snapatac2.tools._misc import aggregate_X
 
+logger = logging.getLogger(__name__)
+
 
 def marker_regions(
     data: AnnData | AnnDataSet,
@@ -179,7 +181,7 @@ def diff_test(
         raise NameError("covariates is not implemented")
 
     features = range(data.n_vars) if features is None else to_indices(features, "var")
-    logging.info(
+    logger.info(
         f"Input contains {len(features)} features, now perform filtering with 'min_log_fc = {min_log_fc}' and 'min_pct = {min_pct}' ..."
     )
     filtered = _filter_features(
@@ -192,13 +194,13 @@ def diff_test(
     )
 
     if len(filtered) == 0:
-        logging.warning(
+        logger.warning(
             "Zero feature left after filtering, perhaps 'min_log_fc' or 'min_pct' is too large"
         )
         return pl.DataFrame()
     else:
         features, log_fc = zip(*filtered)
-        logging.info(f"Testing {len(features)} features ...")
+        logger.info(f"Testing {len(features)} features ...")
         pvals = _diff_test_helper(
             cell_by_peak, test_var, features, covariates, solver=solver
         )

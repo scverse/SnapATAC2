@@ -6,6 +6,8 @@ from anndata import AnnData
 
 import snapatac2._snapatac2 as internal
 
+logger = logging.getLogger(__name__)
+
 
 def is_anndata(data) -> bool:
     """Check whether an object is an AnnData-like object supported by SnapATAC2.
@@ -13,9 +15,7 @@ def is_anndata(data) -> bool:
     Use this helper before dispatching code paths that require either in-memory
     AnnData, backed SnapATAC2 AnnData, or AnnDataSet objects.
     """
-    return (
-        isinstance(data, (AnnData, internal.AnnData, internal.AnnDataSet))
-    )
+    return isinstance(data, (AnnData, internal.AnnData, internal.AnnDataSet))
 
 
 def anndata_par(adatas, func, n_jobs=4):
@@ -44,7 +44,7 @@ def anndata_ipar(inputs, func, n_jobs=4):
             exist_in_memory_adata = True
             break
     if exist_in_memory_adata:
-        logging.warning(
+        logger.warning(
             "Input contains in-memory AnnData objects. "
             "Multiprocessing will not be used. "
             "To enable multiprocessing, use backed AnnData objects"
@@ -96,9 +96,7 @@ def get_file_format(suffix):
 
     if suffix.endswith((".bw", ".bigwig")):
         format = "bigwig"
-    elif (
-        _suffix.endswith((".bedgraph", ".bg", ".bdg"))
-    ):
+    elif _suffix.endswith((".bedgraph", ".bg", ".bdg")):
         format = "bedgraph"
     else:
         format = None

@@ -11,6 +11,8 @@ from snapatac2._utils import is_anndata
 from snapatac2.preprocessing import knn
 from snapatac2.tools import leiden
 
+logger = logging.getLogger(__name__)
+
 __all__ = ["aggregate_X", "aggregate_cells"]
 
 
@@ -175,7 +177,7 @@ def aggregate_cells(
     if target_num_cells is None:
         target_num_cells = X.shape[0] // min_cluster_size
 
-    logging.info("Perform initial clustering ...")
+    logger.info("Perform initial clustering ...")
     membership = clustering(X).astype("object")
     cluster_ids = [x for x in np.unique(membership) if x != "-1"]
     ids_next = cluster_ids
@@ -183,7 +185,7 @@ def aggregate_cells(
     depth = 0
     while n_clusters < target_num_cells and len(ids_next) > 0:
         depth += 1
-        logging.info(f"Iterative clustering: {depth}, number of clusters: {n_clusters}")
+        logger.info(f"Iterative clustering: {depth}, number of clusters: {n_clusters}")
         ids = set()
         for cid in ids_next:
             mask = membership == cid
@@ -205,7 +207,7 @@ def aggregate_cells(
             if n_clusters >= target_num_cells:
                 break
         ids_next = ids
-    logging.info(f"Asked for {target_num_cells} pseudo-cells; Got: {n_clusters}.")
+    logger.info(f"Asked for {target_num_cells} pseudo-cells; Got: {n_clusters}.")
 
     if inplace:
         import polars
@@ -251,7 +253,7 @@ def marker_enrichment(
         else:
             removed.append(key)
     if len(removed) > 0:
-        logging.warning(
+        logger.warning(
             "The following cell types are not annotated because they have less than {} marker genes: {}",
             min_num_markers,
             removed,

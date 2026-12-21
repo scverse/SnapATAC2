@@ -94,5 +94,5 @@ features = [ "pyo3/extension-module" ]
 # for hugging brackets: `f([` … `])` instead of one line per bracket
 format.preview = true
 lint.extend-ignore = [
-  "C408",  # `dict()` is fine
+  "C408", # `dict()` is fine
 ]
