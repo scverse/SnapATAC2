@@ -320,6 +320,23 @@ pub(crate) fn read_genomic_ranges(input: &Bound<'_, PyAny>) -> Result<Vec<Genomi
     }
 }
 
+/// Combine the Python `compression` and `compression_level` arguments.
+pub(crate) fn parse_compression(
+    compression: Option<&str>,
+    level: Option<u32>,
+) -> Result<Option<(utils::Compression, Option<u32>)>> {
+    match compression {
+        Some(c) => Ok(Some((
+            utils::Compression::from_str(c).map_err(anyhow::Error::msg)?,
+            level,
+        ))),
+        None => {
+            anyhow::ensure!(level.is_none(), "compression_level requires a compression");
+            Ok(None)
+        }
+    }
+}
+
 /// Read genomic regions from a bed file.
 /// Returns a list of strings
 #[pyfunction]

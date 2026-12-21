@@ -93,10 +93,11 @@ impl FromStr for Compression {
     }
 }
 
+/// Open `filename` for writing, compressed with an algorithm and optional level
+/// (default: 6 for gzip, 3 for zstd).
 pub fn open_file_for_write<P: AsRef<Path>>(
     filename: P,
-    compression: Option<Compression>,
-    compression_level: Option<u32>,
+    compression: Option<(Compression, Option<u32>)>,
 ) -> Result<Box<dyn Write + Send>> {
     let buffer = BufWriter::new(
         File::create(&filename)
@@ -104,13 +105,12 @@ pub fn open_file_for_write<P: AsRef<Path>>(
     );
     let writer: Box<dyn Write + Send> = match compression {
         None => Box::new(buffer),
-        Some(Compression::Gzip) => Box::new(flate2::write::GzEncoder::new(
+        Some((Compression::Gzip, level)) => Box::new(flate2::write::GzEncoder::new(
             buffer,
-            flate2::Compression::new(compression_level.unwrap_or(6)),
+            flate2::Compression::new(level.unwrap_or(6)),
         )),
-        Some(Compression::Zstd) => {
-            let mut zstd =
-                zstd::stream::Encoder::new(buffer, compression_level.unwrap_or(3) as i32)?;
+        Some((Compression::Zstd, level)) => {
+            let mut zstd = zstd::stream::Encoder::new(buffer, level.unwrap_or(3) as i32)?;
             zstd.multithread(8)?;
             Box::new(zstd.auto_finish())
         }

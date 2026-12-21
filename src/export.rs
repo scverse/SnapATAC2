@@ -1,7 +1,10 @@
-use crate::utils::{AnnDataLike, read_genomic_ranges};
+use crate::utils::{AnnDataLike, parse_compression, read_genomic_ranges};
 use snapatac2_core::{
     SnapData,
-    export::{CoverageOutputFormat, Exporter, Normalization},
+    export::{
+        BedGraphOptions, CoverageOutputFormat, Exporter, FragmentLengthFilter, Normalization,
+        NormalizationOptions, OutputFiles,
+    },
     utils,
 };
 
@@ -38,20 +41,19 @@ pub fn export_fragments(
     let selections = selections
         .as_ref()
         .map(|s| s.iter().map(|x| x.as_ref()).collect());
+    let filter = FragmentLengthFilter {
+        min: min_frag_length,
+        max: max_frag_length,
+    };
+    let output = OutputFiles {
+        dir,
+        prefix,
+        suffix,
+        compression: parse_compression(compression, compression_level)?,
+    };
     macro_rules! run {
         ($data:expr) => {
-            $data.export_fragments(
-                Some(&barcodes),
-                &group_by,
-                selections,
-                min_frag_length,
-                max_frag_length,
-                dir,
-                prefix,
-                suffix,
-                compression.map(|x| utils::Compression::from_str(x).unwrap()),
-                compression_level,
-            )
+            $data.export_fragments(Some(&barcodes), &group_by, selections, filter, output)
         };
     }
     crate::with_anndata!(&anndata, run)
@@ -110,29 +112,48 @@ pub fn export_coverage(
             .collect()
     });
 
-    let normalization = normalization.map(|x| Normalization::from_str(x).unwrap());
+    let normalization = match normalization {
+        Some(method) => Some(NormalizationOptions {
+            method: Normalization::from_str(method).map_err(anyhow::Error::msg)?,
+            include: include_for_norm.as_ref(),
+            exclude: exclude_for_norm.as_ref(),
+        }),
+        None => {
+            ensure!(
+                include_for_norm.is_none() && exclude_for_norm.is_none(),
+                "include_for_norm and exclude_for_norm require a normalization"
+            );
+            None
+        }
+    };
     let output_format = CoverageOutputFormat::from_str(output_format).unwrap();
+    let bedgraph_options = BedGraphOptions {
+        bin_size: resolution as u64,
+        smooth_base,
+        blacklist_regions: black.as_ref(),
+        normalization,
+    };
+    let filter = FragmentLengthFilter {
+        min: min_frag_length,
+        max: max_frag_length,
+    };
+    let output = OutputFiles {
+        dir,
+        prefix,
+        suffix,
+        compression: parse_compression(compression, compression_level)?,
+    };
 
     macro_rules! run {
         ($data:expr) => {
             $data.export_coverage(
                 &group_by,
                 selections,
-                resolution,
-                black.as_ref(),
-                normalization,
-                include_for_norm.as_ref(),
-                exclude_for_norm.as_ref(),
-                min_frag_length,
-                max_frag_length,
+                bedgraph_options,
+                filter,
                 strategy.try_into()?,
-                smooth_base,
-                dir,
-                prefix,
-                suffix,
+                output,
                 output_format,
-                compression.map(|x| utils::Compression::from_str(x).unwrap()),
-                compression_level,
                 temp_dir,
                 num_threads,
             )

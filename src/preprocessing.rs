@@ -11,7 +11,9 @@ use num::rational::Ratio;
 use pyanndata::PyAnnData;
 use pyo3::{prelude::*, pybacked::PyBackedStr};
 use snapatac2_core::feature_count::ValueType;
-use snapatac2_core::preprocessing::{PairRead, SingleRead, SummaryType};
+use snapatac2_core::preprocessing::{
+    BarcodeLocation, PairRead, ReadLayout, SingleRead, SummaryType,
+};
 use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::io::{BufRead, BufReader};
@@ -59,22 +61,29 @@ pub(crate) fn make_fragment_file(
             panic!("TAG name must contain exactly two characters");
         }
     }
+    let layout = if is_paired {
+        ReadLayout::PairedEnd {
+            shift_left,
+            shift_right,
+        }
+    } else {
+        ReadLayout::SingleEnd // shifts have no effect on single-end reads
+    };
+    let barcode =
+        BarcodeLocation::from_tag_or_regex("barcode", barcode_tag.map(parse_tag), barcode_regex)?
+            .ok_or_else(|| anyhow::anyhow!("Either barcode_tag or barcode_regex must be set"))?;
+    let umi = BarcodeLocation::from_tag_or_regex("umi", umi_tag.map(parse_tag), umi_regex)?;
     let (bam_qc, frag_qc) = preprocessing::make_fragment_file(
         bam_file,
         output_file,
-        is_paired,
-        barcode_tag.map(parse_tag),
-        barcode_regex,
-        umi_tag.map(parse_tag),
-        umi_regex,
-        shift_left,
-        shift_right,
+        layout,
+        barcode,
+        umi,
         mapq,
         chunk_size,
         source,
         mitochondrial_dna.map(|x| x.into_iter().collect()),
-        compression.map(|x| utils::Compression::from_str(x).unwrap()),
-        compression_level,
+        parse_compression(compression, compression_level)?,
         temp_dir,
     )?;
     Ok(bam_qc

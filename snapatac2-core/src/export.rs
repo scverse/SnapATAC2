@@ -1,4 +1,4 @@
-use crate::feature_count::{CountingStrategy, SnapData};
+use crate::feature_count::{CountingStrategy, FragmentData, SnapData};
 use crate::genome::ChromSizes;
 use crate::{
     preprocessing::Fragment,
@@ -43,6 +43,78 @@ impl std::str::FromStr for CoverageOutputFormat {
     }
 }
 
+/// Keep only fragments whose length lies within the given bounds.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct FragmentLengthFilter {
+    pub min: Option<u64>,
+    pub max: Option<u64>,
+}
+
+impl FragmentLengthFilter {
+    fn apply(self, mut data: FragmentData) -> FragmentData {
+        if let Some(min) = self.min {
+            data = data.min_fragment_size(min);
+        }
+        if let Some(max) = self.max {
+            data = data.max_fragment_size(max);
+        }
+        data
+    }
+}
+
+/// One output file per group, written to `{dir}/{prefix}{group}{suffix}`.
+#[derive(Debug, Clone)]
+pub struct OutputFiles<'a, P> {
+    pub dir: P,
+    pub prefix: &'a str,
+    pub suffix: &'a str,
+    /// Compression algorithm and optional level, see [`utils::open_file_for_write`].
+    pub compression: Option<(Compression, Option<u32>)>,
+}
+
+/// How to turn sorted fragments into a BedGraph.
+#[derive(Debug, Clone, Copy)]
+pub struct BedGraphOptions<'a> {
+    /// Size of the bins, in bases.
+    pub bin_size: u64,
+    /// Length of the smoothing base. If None, no smoothing is performed.
+    pub smooth_base: Option<u64>,
+    /// Fragments overlapping these regions are ignored.
+    pub blacklist_regions: Option<&'a GIntervalMap<()>>,
+    pub normalization: Option<NormalizationOptions<'a>>,
+}
+
+impl Default for BedGraphOptions<'_> {
+    fn default() -> Self {
+        Self {
+            bin_size: 1,
+            smooth_base: None,
+            blacklist_regions: None,
+            normalization: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct NormalizationOptions<'a> {
+    pub method: Normalization,
+    /// If specified, only fragments overlapping these regions count towards the normalization factor.
+    pub include: Option<&'a GIntervalMap<()>>,
+    /// Fragments overlapping these regions don’t count towards the normalization factor,
+    /// even if they overlap `include`.
+    pub exclude: Option<&'a GIntervalMap<()>>,
+}
+
+impl From<Normalization> for NormalizationOptions<'_> {
+    fn from(method: Normalization) -> Self {
+        Self {
+            method,
+            include: None,
+            exclude: None,
+        }
+    }
+}
+
 impl<T> Exporter for T where T: SnapData {}
 
 pub trait Exporter: SnapData {
@@ -51,14 +123,15 @@ pub trait Exporter: SnapData {
         barcodes: Option<&Vec<&str>>,
         group_by: &Vec<&str>,
         selections: Option<HashSet<&str>>,
-        min_fragment_length: Option<u64>,
-        max_fragment_length: Option<u64>,
-        dir: P,
-        prefix: &str,
-        suffix: &str,
-        compression: Option<Compression>,
-        compression_level: Option<u32>,
+        filter: FragmentLengthFilter,
+        output: OutputFiles<'_, P>,
     ) -> Result<HashMap<String, PathBuf>> {
+        let OutputFiles {
+            dir,
+            prefix,
+            suffix,
+            compression,
+        } = output;
         ensure!(self.n_obs()? == group_by.len(), "lengths differ");
         let mut groups: HashSet<&str> = group_by.iter().copied().unique().collect();
         if let Some(select) = selections {
@@ -74,7 +147,7 @@ pub trait Exporter: SnapData {
                     bail!("invalid filename: {}", filename);
                 }
                 let filename = dir.as_ref().join(filename);
-                let writer = utils::open_file_for_write(&filename, compression, compression_level)?;
+                let writer = utils::open_file_for_write(&filename, compression)?;
                 Ok((x, (filename, Arc::new(Mutex::new(writer)))))
             })
             .collect::<Result<HashMap<_, _>>>()?;
@@ -82,15 +155,8 @@ pub trait Exporter: SnapData {
         let style = ProgressStyle::with_template(
             "[{elapsed}] {bar:40.cyan/blue} {pos:>7}/{len:7} (eta: {eta})",
         )?;
-        let mut fragment_data = self.get_fragment_iter(1000)?;
-        if let Some(min_len) = min_fragment_length {
-            fragment_data = fragment_data.min_fragment_size(min_len);
-        }
-        if let Some(max_len) = max_fragment_length {
-            fragment_data = fragment_data.max_fragment_size(max_len);
-        }
-
-        fragment_data
+        filter
+            .apply(self.get_fragment_iter(1000)?)
             .into_fragment_groups(|i| group_by[i])
             .progress_with_style(style)
             .try_for_each(|group| {
@@ -118,8 +184,7 @@ pub trait Exporter: SnapData {
         barcodes: Option<&Vec<&str>>,
         group_by: &Vec<&str>,
         selections: Option<HashSet<&str>>,
-        min_fragment_length: Option<u64>,
-        max_fragment_length: Option<u64>,
+        filter: FragmentLengthFilter,
         dir: P,
         prefix: &str,
     ) -> Result<HashMap<String, ExternalChunk<Fragment>>> {
@@ -154,15 +219,8 @@ pub trait Exporter: SnapData {
         let style = ProgressStyle::with_template(
             "[{elapsed}] {bar:40.cyan/blue} {pos:>7}/{len:7} (eta: {eta})",
         )?;
-        let mut fragment_data = self.get_fragment_iter(1000)?;
-        if let Some(min_len) = min_fragment_length {
-            fragment_data = fragment_data.min_fragment_size(min_len);
-        }
-        if let Some(max_len) = max_fragment_length {
-            fragment_data = fragment_data.max_fragment_size(max_len);
-        }
-
-        fragment_data
+        filter
+            .apply(self.get_fragment_iter(1000)?)
             .into_fragment_groups(|i| group_by[i])
             .progress_with_style(style)
             .try_for_each(|group| {
@@ -195,28 +253,28 @@ pub trait Exporter: SnapData {
             .collect())
     }
 
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "mirrors the keyword arguments of the Python `export_coverage`"
+    )]
     fn export_coverage<P: AsRef<Path> + std::marker::Sync>(
         &self,
         group_by: &Vec<&str>,
         selections: Option<HashSet<&str>>,
-        resolution: usize,
-        blacklist_regions: Option<&GIntervalMap<()>>,
-        normalization: Option<Normalization>,
-        include_for_norm: Option<&GIntervalMap<()>>,
-        exclude_for_norm: Option<&GIntervalMap<()>>,
-        min_fragment_length: Option<u64>,
-        max_fragment_length: Option<u64>,
+        bedgraph_options: BedGraphOptions<'_>,
+        filter: FragmentLengthFilter,
         counting_strategy: CountingStrategy,
-        smooth_base: Option<u64>,
-        dir: P,
-        prefix: &str,
-        suffix: &str,
+        output: OutputFiles<'_, P>,
         format: CoverageOutputFormat,
-        compression: Option<Compression>,
-        compression_level: Option<u32>,
         temp_dir: Option<P>,
         num_threads: Option<usize>,
     ) -> Result<HashMap<String, PathBuf>> {
+        let OutputFiles {
+            dir,
+            prefix,
+            suffix,
+            compression,
+        } = output;
         // Create directory
         std::fs::create_dir_all(&dir)
             .with_context(|| format!("cannot create directory: {}", dir.as_ref().display()))?;
@@ -236,8 +294,7 @@ pub trait Exporter: SnapData {
             None,
             group_by,
             selections,
-            min_fragment_length,
-            max_fragment_length,
+            filter,
             temp_dir.path(),
             "",
         )?;
@@ -283,21 +340,12 @@ pub trait Exporter: SnapData {
                     let bedgraph = create_bedgraph_from_sorted_fragments(
                         fragments,
                         &chrom_sizes,
-                        resolution as u64,
-                        smooth_base,
-                        blacklist_regions,
-                        normalization,
-                        include_for_norm,
-                        exclude_for_norm,
+                        bedgraph_options,
                     );
 
                     match format {
                         CoverageOutputFormat::BedGraph => {
-                            let mut writer = utils::open_file_for_write(
-                                &output,
-                                compression,
-                                compression_level,
-                            )?;
+                            let mut writer = utils::open_file_for_write(&output, compression)?;
                             bedgraph
                                 .into_iter()
                                 .for_each(|x| writeln!(writer, "{}", x).unwrap());
@@ -351,36 +399,31 @@ impl std::str::FromStr for Normalization {
 ///
 /// * `fragments` - iterator of fragments
 /// * `chrom_sizes` - chromosome sizes
-/// * `bin_size` - Size of the bins, in bases, for the output of the bigwig/bedgraph file.
-/// * `smooth_base` - Length of the smoothing base. If None, no smoothing is performed.
-/// * `blacklist_regions` - Blacklist regions to be ignored.
-/// * `normalization` - Normalization method.
-/// * `include_for_norm` - If specified, only the regions that overlap with these intervals will be used for normalization.
-/// * `exclude_for_norm` - If specified, the regions that overlap with these intervals will be
-///   excluded from normalization. If a region is in both "include_for_norm" and
-///   "exclude_for_norm", it will be excluded.
+/// * `options` - binning, smoothing, blacklist and normalization.
 fn create_bedgraph_from_sorted_fragments<I, B>(
     fragments: I,
     chrom_sizes: &ChromSizes,
-    bin_size: u64,
-    smooth_base: Option<u64>,
-    blacklist_regions: Option<&GIntervalMap<()>>,
-    normalization: Option<Normalization>,
-    include_for_norm: Option<&GIntervalMap<()>>,
-    exclude_for_norm: Option<&GIntervalMap<()>>,
+    options: BedGraphOptions<'_>,
 ) -> Vec<BedGraph<f64>>
 where
     I: Iterator<Item = B>,
     B: BEDLike,
 {
+    let BedGraphOptions {
+        bin_size,
+        smooth_base,
+        blacklist_regions,
+        normalization,
+    } = options;
     let mut norm_factor = 0u64;
     let mut bedgraph: Vec<_> = fragments
         .flat_map(|frag| {
             if blacklist_regions.is_some_and(|bl| bl.is_overlapped(&frag)) {
                 None
             } else {
-                if include_for_norm.is_none_or(|x| x.is_overlapped(&frag))
-                    && !exclude_for_norm.is_some_and(|x| x.is_overlapped(&frag))
+                if let Some(norm) = normalization
+                    && norm.include.is_none_or(|x| x.is_overlapped(&frag))
+                    && !norm.exclude.is_some_and(|x| x.is_overlapped(&frag))
                 {
                     norm_factor += frag.len();
                 }
@@ -393,7 +436,7 @@ where
         .flat_map(|x| clip_bed(x, chrom_sizes))
         .collect();
 
-    let norm_factor = match normalization {
+    let norm_factor = match normalization.map(|n| n.method) {
         None => 1.0,
         Some(Normalization::RPKM) => (norm_factor * bin_size) as f64 / 1e9,
         Some(Normalization::CPM) => norm_factor as f64 / 1e6,
@@ -575,12 +618,10 @@ mod tests {
         let output: Vec<_> = create_bedgraph_from_sorted_fragments(
             fragments.clone().into_iter(),
             &genome,
-            3,
-            None,
-            None,
-            None,
-            None,
-            None,
+            BedGraphOptions {
+                bin_size: 3,
+                ..Default::default()
+            },
         )
         .into_iter()
         .map(|x| x.value)
@@ -591,12 +632,10 @@ mod tests {
         let output: Vec<_> = create_bedgraph_from_sorted_fragments(
             fragments.clone().into_iter(),
             &genome,
-            5,
-            None,
-            None,
-            None,
-            None,
-            None,
+            BedGraphOptions {
+                bin_size: 5,
+                ..Default::default()
+            },
         )
         .into_iter()
         .map(|x| x.value)
@@ -623,12 +662,7 @@ mod tests {
             &[("chr1", 248956422), ("chr2", 242193529)]
                 .into_iter()
                 .collect(),
-            1,
-            None,
-            None,
-            None,
-            None,
-            None,
+            BedGraphOptions::default(),
         );
         assert_eq!(
             output,
@@ -643,12 +677,10 @@ mod tests {
             &[("chr1", 248956422), ("chr2", 242193529)]
                 .into_iter()
                 .collect(),
-            1,
-            None,
-            None,
-            Some(Normalization::BPM),
-            None,
-            None,
+            BedGraphOptions {
+                normalization: Some(Normalization::BPM.into()),
+                ..Default::default()
+            },
         );
         let scale_factor: f64 = expected
             .iter()

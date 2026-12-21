@@ -4,13 +4,12 @@ mod mark_duplicates;
 pub use flagstat::{BamQC, FlagStat, filter_bam};
 pub use mark_duplicates::{BarcodeLocation, group_bam_by_barcode};
 
-use anyhow::{Result, bail};
+use anyhow::Result;
 use bed_utils::bed::BEDLike;
 use bstr::BString;
 use indicatif::{ProgressBar, ProgressDrawTarget, ProgressIterator, style::ProgressStyle};
 use log::warn;
-use noodles::{bam, sam::alignment::record::data::field::Tag};
-use regex::Regex;
+use noodles::bam;
 use std::{
     collections::{HashMap, HashSet},
     io::Write,
@@ -82,6 +81,17 @@ impl FragmentQC {
     }
 }
 
+/// Whether a BAM file contains single- or paired-end reads.
+#[derive(Debug, Clone, Copy)]
+pub enum ReadLayout {
+    SingleEnd,
+    /// Paired-end reads, with insertion site corrections for the left and right fragment ends.
+    PairedEnd {
+        shift_left: i64,
+        shift_right: i64,
+    },
+}
+
 /// Convert a BAM file to a fragment file by performing the following steps:
 ///
 /// 1. Filtering: remove reads that are unmapped, not primary alignment, mapq < 30,
@@ -97,64 +107,38 @@ impl FragmentQC {
 ///
 /// * `bam_file` - File name of the BAM file.
 /// * `output_file` - File name of the output fragment file.
-/// * `is_paired` - Indicate whether the BAM file contain paired-end reads.
-/// * `barcode_tag` - Extract barcodes from TAG fields of BAM records, e.g., `barcode_tag = "CB"`.
-/// * `barcode_regex` - Extract barcodes from read names of BAM records using regular expressions.
-///   Reguler expressions should contain exactly one capturing group
+/// * `layout` - Whether the BAM file contains single- or paired-end reads.
+/// * `barcode` - Where to extract barcodes from, e.g. a TAG field (`CB`) or the read name.
+///   A regular expression should contain exactly one capturing group
 ///   (Parentheses group the regex between them) that matches
-///   the barcodes. For example, `barcode_regex = "(..:..:..:..):\w+$"`
+///   the barcodes. For example, `"(..:..:..:..):\w+$"`
 ///   extracts `bd:69:Y6:10` from
 ///   `A01535:24:HW2MMDSX2:2:1359:8513:3458:bd:69:Y6:10:TGATAGGTTG`.
-/// * `umi_tag` - Extract UMI from TAG fields of BAM records.
-/// * `umi_regex` - Extract UMI from read names of BAM records using regular expressions.
-///   See `barcode_regex` for more details.
-/// * `shift_left` - Insertion site correction for the left end.
-/// * `shift_right` - Insertion site correction for the right end.
+/// * `umi` - Where to extract UMIs from. See `barcode` for more details.
 /// * `chunk_size` - The size of data retained in memory when performing sorting. Larger chunk sizes
 ///   result in faster sorting and greater memory usage.
 /// * `source` - The source of the data, e.g., "10x", used for specific processing.
-/// * `compression` - Compression algorithm to use for the output file. Valid values are `gzip` and `zstandard`.
-/// * `compression_level` - Compression level to use for the output file. Valid values are 0-9 for `gzip` and 1-22 for `zstandard`.
+/// * `compression` - Compression algorithm and level for the output file.
+///   Valid levels are 0-9 for gzip and 1-22 for zstandard.
 /// * `temp_dir` - Location for temperary files.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "mirrors the keyword arguments of the Python `make_fragment_file`"
+)]
 pub fn make_fragment_file<P1: AsRef<Path>, P2: AsRef<Path>, P3: AsRef<Path>>(
     bam_file: P1,
     output_file: P2,
-    is_paired: bool,
-    barcode_tag: Option<[u8; 2]>,
-    barcode_regex: Option<&str>,
-    umi_tag: Option<[u8; 2]>,
-    umi_regex: Option<&str>,
-    shift_left: i64,
-    shift_right: i64,
+    layout: ReadLayout,
+    barcode: BarcodeLocation,
+    umi: Option<BarcodeLocation>,
     mapq: Option<u8>,
     chunk_size: usize,
     source: Option<&str>,
     mitochondrion: Option<HashSet<String>>,
-    compression: Option<Compression>,
-    compression_level: Option<u32>,
+    compression: Option<(Compression, Option<u32>)>,
     temp_dir: Option<P3>,
 ) -> Result<(BamQC, FragmentQC)> {
-    if barcode_regex.is_some() && barcode_tag.is_some() {
-        bail!("Can only set barcode_tag or barcode_regex but not both");
-    }
-    if umi_regex.is_some() && umi_tag.is_some() {
-        bail!("Can only set umi_tag or umi_regex but not both");
-    }
-    let barcode = match barcode_tag {
-        Some(tag) => BarcodeLocation::InData(Tag::from(tag)),
-        None => match barcode_regex {
-            Some(regex) => BarcodeLocation::Regex(Regex::new(regex)?),
-            None => bail!("Either barcode_tag or barcode_regex must be set"),
-        },
-    };
-    let umi = match umi_tag {
-        Some(tag) => Some(BarcodeLocation::InData(Tag::from(tag))),
-        None => match umi_regex {
-            Some(regex) => Some(BarcodeLocation::Regex(Regex::new(regex)?)),
-            None => None,
-        },
-    };
-
+    let is_paired = matches!(layout, ReadLayout::PairedEnd { .. });
     let mut reader = bam::io::reader::Builder.build_from_path(bam_file)?;
 
     let header = match source {
@@ -165,7 +149,7 @@ pub fn make_fragment_file<P1: AsRef<Path>, P2: AsRef<Path>, P3: AsRef<Path>>(
         _ => reader.read_header()?,
     };
 
-    let mut output = open_file_for_write(output_file, compression, compression_level)?;
+    let mut output = open_file_for_write(output_file, compression)?;
 
     let spinner = ProgressBar::with_draw_target(None, ProgressDrawTarget::stderr_with_hz(1))
         .with_style(
@@ -193,7 +177,12 @@ pub fn make_fragment_file<P1: AsRef<Path>, P2: AsRef<Path>, P3: AsRef<Path>>(
         .progress_with(spinner)
         .for_each(|barcode| {
             barcode.into_iter().for_each(|mut rec| {
-                if rec.strand().is_none() {
+                if let ReadLayout::PairedEnd {
+                    shift_left,
+                    shift_right,
+                } = layout
+                    && rec.strand().is_none()
+                {
                     // perform fragment length correction for paired-end reads
                     rec.set_start(rec.start().saturating_add_signed(shift_left));
                     rec.set_end(rec.end().saturating_add_signed(shift_right));
