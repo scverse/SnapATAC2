@@ -1,0 +1,6 @@
+snapatac2.AnnData.take\_x
+=========================
+
+.. currentmodule:: snapatac2
+
+.. automethod:: AnnData.take_x

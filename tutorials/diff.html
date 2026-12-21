@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Identify differentially accessible regions &#8212; SnapATAC2 2.10.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/scverse.min.css?v=6851950a" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/scverse-accent.css?v=63f4bee0" />
+    <link rel="stylesheet" type="text/css" href="../_static/nbsphinx-code-cells.css?v=2aa19091" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=3c7e44a1" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../_static/documentation_options.js?v=67920a36"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script type="module" src="../_static/scripts/readthedocs-integration.js?v=474a8e60"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>window.MathJax = {"tex": {"inlineMath": [["$", "$"], ["\\(", "\\)"]], "processEscapes": true}, "options": {"ignoreHtmlClass": "tex2jax_ignore|mathjax_ignore|document", "processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'tutorials/diff';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/scverse/SnapATAC2/refs/heads/main/docs/_static/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2.10';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            false;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Multi-sample Pipeline: analyzing snATAC-seq data of human colon samples" href="integration.html" />
+    <link rel="prev" title="Annotating cell clusters by integrating single-cell RNA-seq data" href="annotation.html" />
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="2.10" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  <meta name="readthedocs-addons-api-version" content="1" />
+  </head>
+  <body data-default-mode="auto">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+  <aside class="bd-header-announcement d-print-none d-none" aria-label="Announcement" data-pst-announcement-url="https://scverse.org/announcement.html"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">SnapATAC2 2.10.0 documentation</p>
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item">
+<nav class="bd-docs-nav bd-links" aria-label="Site navigation">
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../install.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pbmc.html">Quickstart</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Guides</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Tutorials</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="annotation.html">Annotating cell clusters by integrating single-cell RNA-seq data</a></li>
+<li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Identify differentially accessible regions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="integration.html">Multi-sample Pipeline: analyzing snATAC-seq data of human colon samples</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modality.html">Multi-modality pipeline: analyzing single-cell multiome data (ATAC + Gene Expression)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="atlas.html">Atlas-scale Analysis: a cell atlas of human chromatin accessibility.</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference external" href="https://kzhang.org/epigenomics-analysis/">Learn</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/io.html">AnnData(Set) object manipulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/preprocessing.html">Preprocessing: <code class="code docutils literal notranslate"><span class="pre">pp</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools: <code class="code docutils literal notranslate"><span class="pre">tl</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/metrics.html">Metrics</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/plotting.html">Plotting: <code class="code docutils literal notranslate"><span class="pre">pl</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/_autosummary/snapatac2.pl.tsse.html">snapatac2.pl.tsse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/_autosummary/snapatac2.pl.umap.html">snapatac2.pl.umap</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/_autosummary/snapatac2.pl.motif_enrichment.html">snapatac2.pl.motif_enrichment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/_autosummary/snapatac2.pl.regions.html">snapatac2.pl.regions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/_autosummary/snapatac2.pl.coverage.html">snapatac2.pl.coverage</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/_autosummary/snapatac2.pl.spectral_eigenvalues.html">snapatac2.pl.spectral_eigenvalues</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/_autosummary/snapatac2.pl.network_edge_stat.html">snapatac2.pl.network_edge_stat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/_autosummary/snapatac2.pl.render_plot.html">snapatac2.pl.render_plot</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/export.html">Exporting: <code class="code docutils literal notranslate"><span class="pre">ex</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/_autosummary/snapatac2.ex.export_fragments.html">snapatac2.ex.export_fragments</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/_autosummary/snapatac2.ex.export_coverage.html">snapatac2.ex.export_coverage</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/motif.html">Motif Analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/datasets.html">Datasets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/recipes.html">Recipes</a></li>
+</ul>
+</details></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Project</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Release notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../develop.html">Development</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../citation.html">Citation</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/scverse/SnapATAC2">GitHub</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://discourse.scverse.org/">Discourse</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button
+  type="button"
+  class="pst-navbar-icon sidebar-toggle primary-toggle"
+  aria-label="Site navigation"
+>
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">Tutorials</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Identify differentially accessible regions</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="header-article-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/scverse/SnapATAC2" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://discourse.scverse.org/" title="Discourse" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-discourse fa-lg" aria-hidden="true"></i><span class="visually-hidden">Discourse</span></a>
+        </li>
+</ul></div>
+      
+        <div class="header-article-item"><div
+    class="dropdown scverse-ecosystem-dropdown"
+    data-bs-toggle="tooltip"
+    data-bs-placement="bottom"
+    title="scverse"
+  >
+    <button
+      type="button"
+      class="btn btn-sm nav-link pst-navbar-icon dropdown-toggle"
+      data-bs-toggle="dropdown"
+      aria-expanded="false"
+      aria-label="scverse packages"
+    >
+      <i class="fa-scverse fa-lg fa-fw" aria-hidden="true"></i>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end">
+      <li><a class="dropdown-item" href="https://scverse.org/">scverse.org</a></li>
+          <li>
+            <h6 class="dropdown-header">Core</h6>
+          </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://anndata.scverse.org/"
+                
+              >AnnData</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://decoupler.scverse.org/"
+                
+              >decoupler</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://mudata.scverse.org/"
+                
+              >MuData</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://muon.scverse.org/"
+                
+              >Muon</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pertpy.scverse.org/"
+                
+              >Pertpy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://rapids-singlecell.scverse.org/"
+                
+              >rapids-singlecell</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scanpy.scverse.org/"
+                
+              >Scanpy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scirpy.scverse.org/"
+                
+              >Scirpy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://docs.scvi-tools.org/"
+                
+              >scvi-tools</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item active"
+                href="https://snapatac2.scverse.org/"
+                aria-current="page"
+              >SnapATAC2</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://spatialdata.scverse.org/"
+                
+              >SpatialData</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://squidpy.scverse.org/"
+                
+              >Squidpy</a>
+            </li>
+          <li>
+            <h6 class="dropdown-header">Ecosystem</h6>
+          </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/ratschlab/aestetik#readme"
+                
+              >AESTETIK</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://mannlabs.github.io/alphapepttools/index.html"
+                
+              >AlphaPeptTools</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://ambidose.readthedocs.io"
+                
+              >AmbiDose</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://annbatch.readthedocs.io/"
+                
+              >annbatch</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://anndata.dynverse.org"
+                
+              >anndata for R</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://bioconductor.org/packages/anndataR/"
+                
+              >anndataR</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://annotuneagent.readthedocs.io"
+                
+              >AnnoTuneAgent</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://annsel.readthedocs.io/"
+                
+              >annsel</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://annzarro.readthedocs.io/"
+                
+              >AnnZarro</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://atlas-smilies.readthedocs.io/"
+                
+              >ATLAS</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://www.jkobject.com/benGRN"
+                
+              >benGRN</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://bento-tools.readthedocs.io/"
+                
+              >bento-tools</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://biolord.readthedocs.io/"
+                
+              >biolord</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cell2location.readthedocs.io/"
+                
+              >cell2location</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cblast.readthedocs.io/"
+                
+              >Cell_BLAST</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cell-annotator.readthedocs.io/"
+                
+              >CellAnnotator</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cellcharter.readthedocs.io/"
+                
+              >CellCharter</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cellmapper.readthedocs.io/"
+                
+              >CellMapper</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://morris-lab.github.io/CellOracle.documentation/"
+                
+              >CellOracle</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cellphonedb.readthedocs.io/"
+                
+              >CellphoneDB</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cellrank.readthedocs.io/"
+                
+              >CellRank</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://docs.cellxgene.cziscience.com/"
+                
+              >cellxgene</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cirrocumulus.readthedocs.io/"
+                
+              >Cirrocumulus</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://clone2vec.readthedocs.io/"
+                
+              >clone2vec</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://clonetrast.readthedocs.io/"
+                
+              >CloneTrast</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://nvidia.github.io/cuspa/"
+                
+              >cuspa</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://sc-dandelion.readthedocs.io/"
+                
+              >dandelion</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://delnx.readthedocs.io/"
+                
+              >delnx</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://dotools-py.readthedocs.io/"
+                
+              >DOTools_py</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://doubletdetection.readthedocs.io/"
+                
+              >DoubletDetection</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://drvi.readthedocs.io/"
+                
+              >DRVI</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://dvp-io.readthedocs.io"
+                
+              >dvp-io</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://dynamo-release.readthedocs.io/"
+                
+              >dynamo-release</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://episcanpy.readthedocs.io/"
+                
+              >epiScanpy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://eschr.readthedocs.io/"
+                
+              >eschr</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/mikelkou/fava/blob/main/README.md"
+                
+              >fava</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/cafferychen777/flashdeconv#readme"
+                
+              >flashdeconv</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://flowsom.readthedocs.io/"
+                
+              >flowsom</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://gatac.readthedocs.io/"
+                
+              >GATAC</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://ggml-ot.readthedocs.io/page/"
+                
+              >ggml-ot</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://gptbioinsightor.readthedocs.io/"
+                
+              >GPTBioInsightor</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://czbiohub-sf.github.io/grassp/"
+                
+              >grassp</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cantinilab.github.io/GRnnData/"
+                
+              >GRnnData</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://gssnng.readthedocs.io/"
+                
+              >gssnng</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://harpy.readthedocs.io/"
+                
+              >harpy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://hotspot.readthedocs.io/"
+                
+              >hotspot</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/remydubois/illico"
+                
+              >illico</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://infercnvpy.readthedocs.io/"
+                
+              >infercnvpy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://kompot.readthedocs.io/"
+                
+              >kompot</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://elihei2.github.io/laminar/docs/"
+                
+              >Laminar</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://lazyslide.readthedocs.io/"
+                
+              >LazySlide</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://liana.scverse.org/"
+                
+              >liana</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://mantispy.readthedocs.io/"
+                
+              >mantispy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://marsilea.readthedocs.io"
+                
+              >Marsilea</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://maxspin.readthedocs.io/"
+                
+              >maxspin</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://moscot.readthedocs.io/page/"
+                
+              >moscot</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://mowgli.readthedocs.io/"
+                
+              >Mowgli</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://multivelo.readthedocs.io/page/api.html"
+                
+              >Multivelo</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://ncountr.readthedocs.io/"
+                
+              >ncountr</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://saeyslab.github.io/nichenetpy/nichenetpy.html"
+                
+              >NicheNetPy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://nichepca.readthedocs.io/"
+                
+              >nichepca</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://prism-oncology.github.io/novae/"
+                
+              >novae</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://omicverse.readthedocs.io/"
+                
+              >omicverse</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://palantir.readthedocs.io/"
+                
+              >Palantir</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://panpipes-pipelines.readthedocs.io/"
+                
+              >Panpipes</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://partipy.readthedocs.io/"
+                
+              >ParTIpy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pathml.readthedocs.io/"
+                
+              >PathML</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/elmbeech/physicelldataloader/blob/master/README.md"
+                
+              >pcdl</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://loosolab.pages.gwdg.de/software/peakqc/"
+                
+              >PEAKQC</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pegasus.readthedocs.io/"
+                
+              >pegasus</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pilot.readthedocs.io/page/api.html"
+                
+              >PILOT</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://popv.readthedocs.io/"
+                
+              >popV</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pycea.readthedocs.io/"
+                
+              >pycea</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pychromvar.readthedocs.io/"
+                
+              >pychromVAR</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pycrosstalker.readthedocs.io"
+                
+              >pyCrossTalkeR</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pydeseq2.readthedocs.io/"
+                
+              >PyDESeq2</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pyLemur.readthedocs.io/"
+                
+              >pyLemur</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pyscenic.readthedocs.io/"
+                
+              >pySCENIC</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pytximport.readthedocs.io/"
+                
+              >pytximport</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://pyucell.readthedocs.io/"
+                
+              >pyUCell</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://rectanglepy.readthedocs.io/"
+                
+              >Rectangle</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://sc2spa.readthedocs.io/"
+                
+              >SC2Spa</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scalex.readthedocs.io/"
+                
+              >SCALEX</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scallops.readthedocs.io"
+                
+              >scallops</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scanpro.readthedocs.io/"
+                
+              >scanpro</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scatrans.readthedocs.io"
+                
+              >scATrans</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://sccellfie.readthedocs.io/"
+                
+              >scCellFie</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://www.jkobject.com/scDataLoader/"
+                
+              >scDataLoader</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scfair.readthedocs.io"
+                
+              >scFair</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scfates.readthedocs.io/"
+                
+              >scFates</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scgen.readthedocs.io/"
+                
+              >scGen</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://schist.readthedocs.io/"
+                
+              >schist</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scib.readthedocs.io/"
+                
+              >scib</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scib-metrics.readthedocs.io/"
+                
+              >scib-metrics</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scib-rapids.readthedocs.io/"
+                
+              >scib-rapids</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://docs.scmcphub.org"
+                
+              >scmcp</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cantinilab.github.io/scPRINT/"
+                
+              >scPRINT</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://cantinilab.github.io/scPRINT-2/"
+                
+              >scPRINT-2</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/Bowen-Man/SCTpy#readme"
+                
+              >SCTpy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://sctriangulate.readthedocs.io/page/get_started.html"
+                
+              >scTriangulate</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scvelo.readthedocs.io/"
+                
+              >scVelo</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scviva-tools.readthedocs.io/"
+                
+              >scviva-tools</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/bionetslab/scxmatch"
+                
+              >scxmatch</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://scxpand.readthedocs.io/"
+                
+              >scXpand</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://prism-oncology.github.io/scyan/"
+                
+              >scyan</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://sift-sc.readthedocs.io/"
+                
+              >sift-sc</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://sincei.readthedocs.io/"
+                
+              >sincei</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://sobolev-alignment.readthedocs.io/"
+                
+              >Sobolev Alignment</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://prism-oncology.github.io/sopa/"
+                
+              >sopa</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://spatial-eggplant.readthedocs.io/"
+                
+              >spatial-eggplant</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://lukecele.github.io/spatial-continuum-oncology/"
+                
+              >SpatialContinuum</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://helenalc.github.io/spatialdataR"
+                
+              >spatialdataR</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://sagar87.github.io/spatialproteomics"
+                
+              >spatialproteomics</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://spatiomic.org"
+                
+              >spatiomic</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://stminerdoc.readthedocs.io/"
+                
+              >STMiner</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/potulabe/symphonypy"
+                
+              >Symphonypy</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://tangram-sc.readthedocs.io/"
+                
+              >tangram</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://github.com/HillelCharbit/TAU#readme"
+                
+              >TAU Community Detection</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://M4i-Imaging-Mass-Spectrometry.github.io/thyra/"
+                
+              >thyra</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://treedata.readthedocs.io/"
+                
+              >TreeData</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://vitessce.github.io/vitessce-python/"
+                
+              >vitessce</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://wsidata.readthedocs.io/"
+                
+              >wsidata</a>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="https://bioconductor.org/packages/zellkonverter/"
+                
+              >zellkonverter</a>
+            </li>
+    </ul>
+  </div></div>
+      
+        <div class="header-article-item"><button
+  type="button"
+  class="pst-navbar-icon sidebar-toggle secondary-toggle"
+  aria-label="On this page"
+>
+  <span class="fa-solid fa-outdent"></span>
+</button></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="Identify-differentially-accessible-regions">
+<h1>Identify differentially accessible regions<a class="headerlink" href="#Identify-differentially-accessible-regions" title="Link to this heading">#</a></h1>
+<p>This tutorial assumes you have read the <a class="reference external" href="https://scverse.org/SnapATAC2/tutorials/pbmc.html">Standard Pipeline</a> tutorial and have finished preprocessing, clustering and cell annotations.</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[1]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>import numpy as np
+import polars as pl
+
+import snapatac2 as snap
+
+snap.__version__
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[1]:
+</pre></div>
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+&#39;2.5.0dev2&#39;
+</pre></div></div>
+</div>
+<p>First let’s load the previously processed h5ad file.</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[2]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>data = snap.read(snap.datasets.pbmc5k(type="annotated_h5ad"), backed=None)
+data
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[2]:
+</pre></div>
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+AnnData object with n_obs × n_vars = 4437 × 6062095
+    obs: &#39;n_fragment&#39;, &#39;frac_dup&#39;, &#39;frac_mito&#39;, &#39;tsse&#39;, &#39;doublet_probability&#39;, &#39;doublet_score&#39;, &#39;cell_type&#39;
+    var: &#39;count&#39;, &#39;selected&#39;
+    uns: &#39;cell_type_colors&#39;, &#39;doublet_rate&#39;, &#39;frag_size_distr&#39;, &#39;leiden_colors&#39;, &#39;reference_sequences&#39;, &#39;scrublet_sim_doublet_score&#39;, &#39;spectral_eigenvalue&#39;
+    obsm: &#39;X_spectral&#39;, &#39;X_umap&#39;, &#39;fragment_paired&#39;
+    obsp: &#39;distances&#39;
+</pre></div></div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[3]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>snap.pl.umap(data, color="cell_type", interactive=False)
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[3]:
+</pre></div>
+</div>
+<div class="output_area docutils container">
+<img alt="../_images/tutorials_diff_4_0.png" src="../_images/tutorials_diff_4_0.png" />
+</div>
+</div>
+<section id="Peak-calling-at-the-cluster-level">
+<h2>Peak calling at the cluster-level<a class="headerlink" href="#Peak-calling-at-the-cluster-level" title="Link to this heading">#</a></h2>
+<p>An important goal of single-cell ATAC-seq analysis is to identify genomic regions that are enriched with TN5 insertions, or “open chromatin” regions. Using <a class="reference external" href="../api/_autosummary/snapatac2.tl.macs3.html#snapatac2.tl.macs3">tl.macs3()</a>, we can easily identify “peaks” or open chromatin regions in different cell populations.</p>
+<p>In the example below, we group the cells according to the “cell_type” label and then call peaks in each cell type. If you have replicate information and want to identify reproducible peaks across replicates, you can do this by specifying the <code class="docutils literal notranslate"><span class="pre">replicate</span></code> parameter.</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[4]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>%%time
+snap.tl.macs3(data, groupby="cell_type")
+</pre></div>
+</div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area stderr docutils container">
+<div class="highlight"><pre>
+2023-10-09 08:39:03 - INFO - Exporting fragments...
+2023-10-09 08:39:59 - INFO - Calling peaks...
+100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 12/12 [02:58&lt;00:00, 14.84s/it]
+</pre></div></div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+CPU times: user 4min 30s, sys: 3.7 s, total: 4min 34s
+Wall time: 3min 54s
+</pre></div></div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area stderr docutils container">
+<div class="highlight"><pre>
+
+</pre></div></div>
+</div>
+<p>The result of this step is stored in <code class="docutils literal notranslate"><span class="pre">data.uns['macs3']</span></code> as a dictionary, where keys correspond to cell type labels, and values are identified peaks stored as a dataframe object.</p>
+<p>The peaks called by MACS3 are usually with different length and peaks from different cell types may overlap. To facilitate the downstream analysis, a unified, non-overlapping, and fixed-width peak list is uaually desired. This can be acheived by the <a class="reference external" href="../api/_autosummary/snapatac2.tl.merge_peaks.html#snapatac2.tl.merge_peaks">tl.merge_peaks()</a> function.</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[5]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>%%time
+peaks = snap.tl.merge_peaks(data.uns["macs3"], snap.genome.hg38)
+peaks.head()
+</pre></div>
+</div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+CPU times: user 1.81 s, sys: 36.9 ms, total: 1.85 s
+Wall time: 1.85 s
+</pre></div></div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[5]:
+</pre></div>
+</div>
+<div class="output_area rendered_html docutils container">
+<div><style>
+.dataframe > thead > tr > th,
+.dataframe > tbody > tr > td {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (5, 13)</small><table border="1" class="dataframe"><thead><tr><th>Peaks</th><th>cDC</th><th>NK</th><th>CD4 Memory</th><th>CD4 Naive</th><th>CD16 Mono</th><th>CD8 Memory</th><th>CD14 Mono</th><th>CD8 Naive</th><th>MAIT</th><th>pDC</th><th>Memory B</th><th>Naive B</th></tr><tr><td>str</td><td>bool</td><td>bool</td><td>bool</td><td>bool</td><td>bool</td><td>bool</td><td>bool</td><td>bool</td><td>bool</td><td>bool</td><td>bool</td><td>bool</td></tr></thead><tbody><tr><td>&quot;chr1:180610-18…</td><td>true</td><td>true</td><td>true</td><td>false</td><td>true</td><td>true</td><td>true</td><td>false</td><td>false</td><td>false</td><td>false</td><td>false</td></tr><tr><td>&quot;chr1:181226-18…</td><td>false</td><td>false</td><td>true</td><td>true</td><td>false</td><td>true</td><td>false</td><td>false</td><td>true</td><td>false</td><td>false</td><td>false</td></tr><tr><td>&quot;chr1:191568-19…</td><td>true</td><td>true</td><td>false</td><td>false</td><td>false</td><td>true</td><td>true</td><td>false</td><td>true</td><td>false</td><td>false</td><td>false</td></tr><tr><td>&quot;chr1:267716-26…</td><td>true</td><td>false</td><td>true</td><td>false</td><td>true</td><td>true</td><td>true</td><td>true</td><td>true</td><td>false</td><td>false</td><td>true</td></tr><tr><td>&quot;chr1:280549-28…</td><td>true</td><td>false</td><td>false</td><td>false</td><td>false</td><td>false</td><td>false</td><td>false</td><td>false</td><td>false</td><td>false</td><td>false</td></tr></tbody></table></div></div>
+</div>
+<p>Now, with the peak list, we can create a cell by peak matrix by <code class="docutils literal notranslate"><span class="pre">snap.pp.make_peak_matrix</span></code>.</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[6]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>%%time
+peak_mat = snap.pp.make_peak_matrix(data, use_rep=peaks["Peaks"])
+peak_mat
+</pre></div>
+</div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+CPU times: user 1min 6s, sys: 1.91 s, total: 1min 7s
+Wall time: 10.3 s
+</pre></div></div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[6]:
+</pre></div>
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+AnnData object with n_obs × n_vars = 4437 × 302197
+    obs: &#39;n_fragment&#39;, &#39;frac_dup&#39;, &#39;frac_mito&#39;, &#39;tsse&#39;, &#39;doublet_probability&#39;, &#39;doublet_score&#39;, &#39;cell_type&#39;
+</pre></div></div>
+</div>
+</section>
+<section id="Finding-marker-regions">
+<h2>Finding marker regions<a class="headerlink" href="#Finding-marker-regions" title="Link to this heading">#</a></h2>
+<p>In this section, we are going to use a quick-and-dirty method to identify marker regions for each cell type. The <code class="docutils literal notranslate"><span class="pre">tl.marker_regions</span></code> function aggregates signal across cells and utilizes z-scores to identify specifically enriched peaks.</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[7]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>%%time
+marker_peaks = snap.tl.marker_regions(peak_mat, groupby="cell_type", pvalue=0.01)
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+CPU times: user 3.73 s, sys: 116 ms, total: 3.85 s
+Wall time: 3.87 s
+</pre></div></div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[8]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>snap.pl.regions(peak_mat, groupby="cell_type", peaks=marker_peaks, interactive=False)
+</pre></div>
+</div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area stderr docutils container">
+<div class="highlight"><pre>
+2023-10-09 08:43:13 - WARNING - Input contains 121900 peaks, only 50000 peaks will be plotted.
+</pre></div></div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[8]:
+</pre></div>
+</div>
+<div class="output_area docutils container">
+<img alt="../_images/tutorials_diff_13_1.png" src="../_images/tutorials_diff_13_1.png" />
+</div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[9]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>%%time
+motifs = snap.tl.motif_enrichment(
+    motifs=snap.datasets.cis_bp(unique=True),
+    regions=marker_peaks,
+    genome_fasta=snap.genome.hg38,
+)
+</pre></div>
+</div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area stderr docutils container">
+<div class="highlight"><pre>
+2023-10-09 08:43:19 - INFO - Fetching 121900 sequences ...
+2023-10-09 08:43:38 - INFO - Computing enrichment ...
+100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1165/1165 [25:06&lt;00:00,  1.29s/it]
+</pre></div></div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+CPU times: user 3h 6min 33s, sys: 25.3 s, total: 3h 6min 59s
+Wall time: 25min 25s
+</pre></div></div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area stderr docutils container">
+<div class="highlight"><pre>
+
+</pre></div></div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[10]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>snap.pl.motif_enrichment(motifs, max_fdr=0.0001, height=1600, interactive=False)
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[10]:
+</pre></div>
+</div>
+<div class="output_area docutils container">
+<img alt="../_images/tutorials_diff_15_0.png" src="../_images/tutorials_diff_15_0.png" />
+</div>
+</div>
+</section>
+<section id="Regression-based-differential-test">
+<h2>Regression-based differential test<a class="headerlink" href="#Regression-based-differential-test" title="Link to this heading">#</a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">tl.marker_regions</span></code> above does not consider the variations across cells. To fully utilize the single-cell information, we can apply regression-based differential test method. First, Let’s select the peaks that are either present in naive B cells or memory B cells.</p>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[11]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>group1 = "Naive B"
+group2 = "Memory B"
+naive_B = data.obs["cell_type"] == group1
+memory_B = data.obs["cell_type"] == group2
+peaks_selected = np.logical_or(
+    peaks[group1].to_numpy(),
+    peaks[group2].to_numpy(),
+)
+</pre></div>
+</div>
+</div>
+<p>Perform differential test using <code class="docutils literal notranslate"><span class="pre">tl.diff_test</span></code>.</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[12]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>%%time
+diff_peaks = snap.tl.diff_test(
+    peak_mat,
+    cell_group1=naive_B,
+    cell_group2=memory_B,
+    features=peaks_selected,
+)
+</pre></div>
+</div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area stderr docutils container">
+<div class="highlight"><pre>
+2023-10-09 09:08:48 - INFO - Input contains 109236 features, now perform filtering with &#39;min_log_fc = 0.25&#39; and &#39;min_pct = 0.05&#39; ...
+2023-10-09 09:09:02 - INFO - Testing 30674 features ...
+100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 30674/30674 [04:31&lt;00:00, 113.06it/s]
+</pre></div></div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+CPU times: user 4min 34s, sys: 2.15 s, total: 4min 36s
+Wall time: 4min 45s
+</pre></div></div>
+</div>
+<p>Filter the results based on adjusted p-value or FDR.</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[13]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>diff_peaks = diff_peaks.filter(pl.col("adjusted p-value") &lt; 0.01)
+diff_peaks.head()
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[13]:
+</pre></div>
+</div>
+<div class="output_area rendered_html docutils container">
+<div><style>
+.dataframe > thead > tr > th,
+.dataframe > tbody > tr > td {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (5, 4)</small><table border="1" class="dataframe"><thead><tr><th>feature name</th><th>log2(fold_change)</th><th>p-value</th><th>adjusted p-value</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;chr17:3558486-…</td><td>6.366254</td><td>6.2907e-30</td><td>1.9296e-25</td></tr><tr><td>&quot;chr5:156402578…</td><td>4.45287</td><td>4.2096e-24</td><td>6.4563e-20</td></tr><tr><td>&quot;chr6:52497613-…</td><td>5.425494</td><td>3.6230e-22</td><td>3.7044e-18</td></tr><tr><td>&quot;chr4:155758707…</td><td>-2.975222</td><td>6.8747e-21</td><td>5.2718e-17</td></tr><tr><td>&quot;chr1:15949522-…</td><td>4.184897</td><td>1.7255e-19</td><td>1.0586e-15</td></tr></tbody></table></div></div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[14]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>snap.pl.regions(
+    peak_mat,
+    groupby="cell_type",
+    peaks={
+        group1: diff_peaks.filter(pl.col("log2(fold_change)") &gt; 0)[
+            "feature name"
+        ].to_numpy(),
+        group2: diff_peaks.filter(pl.col("log2(fold_change)") &lt; 0)[
+            "feature name"
+        ].to_numpy(),
+    },
+    interactive=False,
+)
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[14]:
+</pre></div>
+</div>
+<div class="output_area docutils container">
+<img alt="../_images/tutorials_diff_22_0.png" src="../_images/tutorials_diff_22_0.png" />
+</div>
+</div>
+<p>In the next example we are going to identify peaks that are accessible in memory B cells but not in the rest of cells. One way of doing this is to select random cells from each cluster to form the background, and then perform test between memory B cells and the background.</p>
+<p>Here we randomly select 30 cells from other cell clusters, and set the <code class="docutils literal notranslate"><span class="pre">direction</span> <span class="pre">=</span> <span class="pre">&quot;positive&quot;</span></code> because we are interested in peaks that are more accessible in memory B cells.</p>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[15]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>barcodes = np.array(data.obs_names)
+background = []
+for i in np.unique(data.obs["cell_type"]):
+    if i != group2:
+        cells = np.random.choice(
+            barcodes[data.obs["cell_type"] == i], size=30, replace=False
+        )
+        background.append(cells)
+background = np.concatenate(background)
+</pre></div>
+</div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[16]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>diff_peaks = snap.tl.diff_test(
+    peak_mat,
+    cell_group1=memory_B,
+    cell_group2=background,
+    features=peaks[group2].to_numpy(),
+    direction="positive",
+)
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area stderr docutils container">
+<div class="highlight"><pre>
+2023-10-09 09:13:38 - INFO - Input contains 80101 features, now perform filtering with &#39;min_log_fc = 0.25&#39; and &#39;min_pct = 0.05&#39; ...
+2023-10-09 09:13:49 - INFO - Testing 18102 features ...
+100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 18102/18102 [02:43&lt;00:00, 110.74it/s]
+</pre></div></div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[17]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>diff_peaks = diff_peaks.filter(pl.col("adjusted p-value") &lt; 0.01)
+diff_peaks.head()
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[17]:
+</pre></div>
+</div>
+<div class="output_area rendered_html docutils container">
+<div><style>
+.dataframe > thead > tr > th,
+.dataframe > tbody > tr > td {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (5, 4)</small><table border="1" class="dataframe"><thead><tr><th>feature name</th><th>log2(fold_change)</th><th>p-value</th><th>adjusted p-value</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;chr14:10581789…</td><td>5.764083</td><td>7.5437e-61</td><td>1.3656e-56</td></tr><tr><td>&quot;chr11:95715787…</td><td>4.770199</td><td>3.8932e-54</td><td>3.5237e-50</td></tr><tr><td>&quot;chr16:17301605…</td><td>3.580612</td><td>7.4821e-46</td><td>3.4825e-42</td></tr><tr><td>&quot;chr9:37409024-…</td><td>3.453806</td><td>7.6952e-46</td><td>3.4825e-42</td></tr><tr><td>&quot;chr11:60455435…</td><td>3.39517</td><td>6.2943e-44</td><td>2.2788e-40</td></tr></tbody></table></div></div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[18]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>snap.pl.regions(
+    peak_mat,
+    groupby="cell_type",
+    peaks={group2: diff_peaks["feature name"].to_numpy()},
+    interactive=False,
+)
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[18]:
+</pre></div>
+</div>
+<div class="output_area docutils container">
+<img alt="../_images/tutorials_diff_27_0.png" src="../_images/tutorials_diff_27_0.png" />
+</div>
+</div>
+<p>It’s important to note that we compared memory B cells with all other cell types. Thus, it’s not necessary to distinguish the differences between memory B and naive B cells specifically. As depicted in the plot, peaks specific to both naive and memory B cells were identified in this analysis. Therefore, designing a robust background control is crucial for differential analysis.</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="annotation.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Annotating cell clusters by integrating single-cell RNA-seq data</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="integration.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Multi-sample Pipeline: analyzing snATAC-seq data of human colon samples</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#Peak-calling-at-the-cluster-level">Peak calling at the cluster-level</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#Finding-marker-regions">Finding marker regions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#Regression-based-differential-test">Regression-based differential test</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/scverse/SnapATAC2/edit/main/docs/tutorials/diff.ipynb">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item"><div class="scverse-footer-brand">
+  <span>© 2022-2026, Kai Zhang</span>
+    <span>
+      <a href="https://scverse.org/">scverse</a> is a
+      <a href="https://numfocus.org/">NumFOCUS</a> affiliated project.
+    </span>
+    <span>
+      <a href="https://scverse.org/about/roles/">Governance</a>
+      ·
+      <a href="https://discourse.scverse.org/">Discourse</a>
+      ·
+      <a href="https://scverse.org/join/">Get involved</a>
+    </span>
+</div></div>
+      
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+  </body>
+</html>
