@@ -56,7 +56,7 @@ class Genome:
             self._fasta = Path(fasta)
             self._fetch_fasta = None
         else:
-            raise ValueError("fasta must be a Path or Callable")
+            raise TypeError("fasta must be a Path or Callable")
 
         if callable(annotation):
             self._fetch_annotation = annotation
@@ -65,7 +65,7 @@ class Genome:
             self._annotation = Path(annotation)
             self._fetch_annotation = None
         else:
-            raise ValueError("annotation must be a Path or Callable")
+            raise TypeError("annotation must be a Path or Callable")
 
         self._chrom_sizes = chrom_sizes
 

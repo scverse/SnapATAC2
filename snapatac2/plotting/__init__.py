@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
 
 import numpy as np
 
@@ -13,14 +14,19 @@ from snapatac2.tools._misc import aggregate_X
 from ._base import heatmap, kde2d, render_plot, scatter, scatter3d
 from ._network import network_edge_stat, network_scores
 
+if TYPE_CHECKING:
+    import plotly
+
 logger = logging.getLogger(__name__)
 
 __all__ = [
     "coverage",
     "frag_size_distr",
     "motif_enrichment",
+    "network_edge_stat",
     "network_scores",
     "regions",
+    "render_plot",
     "spectral_eigenvalues",
     "tsse",
     "umap",

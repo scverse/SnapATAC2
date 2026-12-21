@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import logging
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from scipy.stats import chi2, norm, zscore
 
 from snapatac2._snapatac2 import AnnData, AnnDataSet
 from snapatac2.tools._misc import aggregate_X
+
+if TYPE_CHECKING:
+    import polars
 
 logger = logging.getLogger(__name__)
 

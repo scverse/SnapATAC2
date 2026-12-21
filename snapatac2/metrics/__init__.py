@@ -161,8 +161,8 @@ def frip(
     Name: peaks_frac, dtype: float64
     """
 
-    for k in regions:
-        if isinstance(regions[k], str) or isinstance(regions[k], Path):
+    for k in regions:  # noqa: PLC0206
+        if isinstance(regions[k], (str, Path)):
             regions[k] = internal.read_regions(Path(regions[k]))
         elif not isinstance(regions[k], list):
             regions[k] = list(iter(regions[k]))

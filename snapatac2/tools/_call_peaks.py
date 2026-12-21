@@ -3,10 +3,15 @@ from __future__ import annotations
 import logging
 import math
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from snapatac2 import _snapatac2
 from snapatac2._snapatac2 import AnnData, AnnDataSet
 from snapatac2.genome import Genome
+
+if TYPE_CHECKING:
+    import polars
+
 
 logger = logging.getLogger(__name__)
 

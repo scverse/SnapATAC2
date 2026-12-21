@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
@@ -10,6 +10,10 @@ from snapatac2._snapatac2 import PyDNAMotif
 from snapatac2._utils import fetch_seq
 from snapatac2.genome import Genome
 from snapatac2.tools._diff import _p_adjust_bh
+
+if TYPE_CHECKING:
+    import polars
+
 
 logger = logging.getLogger(__name__)
 
@@ -176,7 +180,7 @@ def motif_enrichment(
         result[key]["log2(fold change)"].append(fold_change[i])
         result[key]["p-value"].append(float(pval[i]))
 
-    for key in result:
+    for key in result:  # noqa: PLC0206
         result[key]["adjusted p-value"] = _p_adjust_bh(result[key]["p-value"])
         result[key] = pl.DataFrame(result[key])
     return result

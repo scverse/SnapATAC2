@@ -242,9 +242,9 @@ def marker_enrichment(
     gene_names = {x.upper(): i for i, x in enumerate(gene_matrix.var_names)}
     retained = []
     removed = []
-    for key in markers:
+    for key, names in markers.items():
         genes = []
-        for name in markers[key]:
+        for name in names:
             name = name.upper()
             if name in gene_names:
                 genes.append(gene_names[name])
@@ -254,7 +254,7 @@ def marker_enrichment(
             removed.append(key)
     if len(removed) > 0:
         logger.warning(
-            "The following cell types are not annotated because they have less than {} marker genes: {}",
+            "The following cell types are not annotated because they have less than %d marker genes: %s",
             min_num_markers,
             removed,
         )

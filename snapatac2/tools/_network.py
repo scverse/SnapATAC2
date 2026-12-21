@@ -123,6 +123,7 @@ def init_network_from_annotation(
         id_type,
         coding_gene_only,
     )
+    del regions
     for (id, type), regions in links.items():
         to = graph.add_node(NodeData(id.upper(), type))
         for i, t, distance in regions:
@@ -280,11 +281,12 @@ def add_regr_scores(
     from tqdm import tqdm
 
     key = "regr_score"
-    if peak_mat is not None and gene_mat is not None:
-        if list(peak_mat.obs_names) != list(gene_mat.obs_names):
-            raise NameError(
-                "gene matrix and peak matrix should have the same obs_names"
-            )
+    if (
+        peak_mat is not None
+        and gene_mat is not None
+        and list(peak_mat.obs_names) != list(gene_mat.obs_names)
+    ):
+        raise NameError("gene matrix and peak matrix should have the same obs_names")
     if select is not None:
         select = set(select)
     without_overwrite = None if overwrite else key
