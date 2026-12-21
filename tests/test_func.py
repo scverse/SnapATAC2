@@ -23,7 +23,7 @@ class TestRegression(unittest.TestCase):
         intersect = random.uniform(0, 1)
         data = 10000 * np.random.random_sample(100000)
         (slope_, intersect_) = sa.simple_lin_reg(
-            map(lambda x: (x, x * slope + intersect), data)
+            (x, x * slope + intersect) for x in data
         )
         self.assertAlmostEqual(slope_, slope, msg="slope different")
         self.assertAlmostEqual(intersect_, intersect_, msg="intersect different")

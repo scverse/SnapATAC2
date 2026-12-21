@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal
 
@@ -24,7 +25,7 @@ def make_fragment_file(
     shift_right: int = -5,
     min_mapq: int | None = 30,
     chunk_size: int = 50000000,
-    chrM: list[str] | None = ["chrM", "M"],
+    chrM: Sequence[str] | None = ("chrM", "M"),
     source: Literal["10x"] | None = None,
     compression: Literal["gzip", "zstandard"] | None = None,
     compression_level: int | None = None,
@@ -195,7 +196,7 @@ def import_fragments(
     min_num_fragments: int = 200,
     sorted_by_barcode: bool = True,
     whitelist: Path | list[str] | None = None,
-    chrM: list[str] = ["chrM", "M"],
+    chrM: Sequence[str] = ("chrM", "M"),
     chunk_size: int = 2000,
     tempdir: Path | None = None,
     backend: Literal["hdf5"] = "hdf5",
@@ -350,9 +351,9 @@ def import_fragments(
         raise ValueError("chrom_size cannot be empty")
 
     if whitelist is not None:
-        if isinstance(whitelist, str) or isinstance(whitelist, Path):
+        if isinstance(whitelist, (str, Path)):
             with open(whitelist, "r") as fl:
-                whitelist = set([line.strip() for line in fl])
+                whitelist = {line.strip() for line in fl}
         else:
             whitelist = set(whitelist)
 
@@ -558,9 +559,9 @@ def import_values(
         raise ValueError("chrom_size cannot be empty")
 
     if whitelist is not None:
-        if isinstance(whitelist, str) or isinstance(whitelist, Path):
+        if isinstance(whitelist, (str, Path)):
             with open(whitelist, "r") as fl:
-                whitelist = set([line.strip() for line in fl])
+                whitelist = {line.strip() for line in fl}
         else:
             whitelist = set(whitelist)
 

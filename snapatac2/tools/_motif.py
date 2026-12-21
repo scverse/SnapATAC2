@@ -75,12 +75,12 @@ def motif_enrichment(
     if method is None:
         method = "hypergeometric" if background is None else "binomial"
 
-    all_regions = set(p for ps in regions.values() for p in ps)
+    all_regions = {p for ps in regions.values() for p in ps}
     if background is not None:
         for p in background:
             all_regions.add(p)
     all_regions = list(all_regions)
-    region_to_idx = dict(map(lambda x: (x[1], x[0]), enumerate(all_regions)))
+    region_to_idx = {x[1]: x[0] for x in enumerate(all_regions)}
 
     logging.info(f"Fetching {len(all_regions)} sequences ...")
     genome = (
@@ -157,19 +157,16 @@ def motif_enrichment(
         raise NameError("'method' needs to be 'binomial' or 'hypergeometric'")
     pval = np.clip(pval, 1e-300, 1)
 
-    result = dict(
-        (
-            key,
-            {
-                "id": [],
-                "name": [],
-                "family": [],
-                "log2(fold change)": [],
-                "p-value": [],
-            },
-        )
+    result = {
+        key: {
+            "id": [],
+            "name": [],
+            "family": [],
+            "log2(fold change)": [],
+            "p-value": [],
+        }
         for key in regions
-    )
+    }
     for i, key in enumerate(group_name):
         result[key]["id"].append(motif_id[i])
         result[key]["name"].append(motif_name[i])

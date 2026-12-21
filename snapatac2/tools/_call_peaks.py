@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from pathlib import Path
 
 from snapatac2 import _snapatac2
@@ -110,7 +111,6 @@ def macs3(
     True
     """
     import tempfile
-    from math import log
 
     from MACS3.Signal.PeakDetect import PeakDetect
 
@@ -133,7 +133,7 @@ def macs3(
     options.do_SPMR = False
     options.trackline = False
     options.log_pvalue = None
-    options.log_qvalue = log(qvalue, 10) * -1
+    options.log_qvalue = math.log10(qvalue) * -1
     options.PE_MODE = False
 
     options.gsize = adata.uns["reference_sequences"][
@@ -147,10 +147,10 @@ def macs3(
     options.nolambda = nolambda
     options.smalllocal = 1000
     options.largelocal = 10000
-    options.call_summits = False if call_broad_peaks else True
+    options.call_summits = not call_broad_peaks
     options.broad = call_broad_peaks
     if options.broad:
-        options.log_broadcutoff = log(broad_cutoff, 10) * -1
+        options.log_broadcutoff = math.log10(broad_cutoff) * -1
 
     options.fecutoff = 1.0
     options.d = extsize
@@ -184,7 +184,7 @@ def macs3(
 
             tempfile.tempdir = tmpdirname  # Overwrite the default tempdir in MACS3
             merged, reps = _snapatac2.create_fwtrack_obj(tags)
-            options.log_qvalue = log(qvalue, 10) * -1
+            options.log_qvalue = math.log10(qvalue) * -1
             logging.getLogger().setLevel(
                 logging.CRITICAL + 1
             )  # temporarily disable logging
@@ -195,7 +195,7 @@ def macs3(
 
             others = []
             if replicate_qvalue is not None:
-                options.log_qvalue = log(replicate_qvalue, 10) * -1
+                options.log_qvalue = math.log10(replicate_qvalue) * -1
             for x in reps:
                 peakdetect = PeakDetect(treat=x, opt=options)
                 peakdetect.call_peaks()
@@ -300,7 +300,7 @@ def _par_map(mapper, args, nprocs):
         results = []
         with tqdm(total=len(jobs)) as pbar:
             while len(jobs) > 0:
-                if any(map(lambda p: not p.is_alive(), procs)):
+                if any(not p.is_alive() for p in procs):
                     raise RuntimeError("Some worker process has died unexpectedly.")
 
                 remaining = []

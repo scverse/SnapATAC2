@@ -154,7 +154,7 @@ def diff_test(
         xs = [_convert_to_bool_if_np_bool(x) for x in xs]
         if all(isinstance(x, bool) for x in xs):
             return [i for i, value in enumerate(xs) if value]
-        elif all([isinstance(item, str) for item in xs]):
+        elif all(isinstance(item, str) for item in xs):
             if type == "obs":
                 if data.isbacked:
                     return data.obs_ix(xs)

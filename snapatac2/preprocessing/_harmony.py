@@ -100,7 +100,7 @@ def harmony(
     mat = mat if use_dims is None else mat[:, use_dims]
 
     # Create a pandas dataframe with the batch information
-    if isinstance(batch, str) or isinstance(batch, list):
+    if isinstance(batch, (str, list)):
         batch = pd.DataFrame(adata.obs[batch])
 
     if groupby is None:

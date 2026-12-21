@@ -14,9 +14,7 @@ def is_anndata(data) -> bool:
     AnnData, backed SnapATAC2 AnnData, or AnnDataSet objects.
     """
     return (
-        isinstance(data, AnnData)
-        or isinstance(data, internal.AnnData)
-        or isinstance(data, internal.AnnDataSet)
+        isinstance(data, (AnnData, internal.AnnData, internal.AnnDataSet))
     )
 
 
@@ -96,12 +94,10 @@ def get_file_format(suffix):
     else:
         compression = None
 
-    if suffix.endswith(".bw") or suffix.endswith(".bigwig"):
+    if suffix.endswith((".bw", ".bigwig")):
         format = "bigwig"
     elif (
-        _suffix.endswith(".bedgraph")
-        or _suffix.endswith(".bg")
-        or _suffix.endswith(".bdg")
+        _suffix.endswith((".bedgraph", ".bg", ".bdg"))
     ):
         format = "bedgraph"
     else:

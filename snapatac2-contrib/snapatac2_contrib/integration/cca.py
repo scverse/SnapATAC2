@@ -413,9 +413,8 @@ def downsample(
         tf1 = data1[sel1]
     else:
         tf1 = data1.copy()
-    if todense:
-        if issparse(tf1):
-            tf1 = tf1.toarray()
+    if todense and issparse(tf1):
+        tf1 = tf1.toarray()
 
     if data2.shape[0] > max_cc_cell:
         sel2 = np.random.choice(
@@ -424,9 +423,8 @@ def downsample(
         tf2 = data2[sel2]
     else:
         tf2 = data2.copy()
-    if todense:
-        if issparse(tf2):
-            tf2 = tf2.toarray()
+    if todense and issparse(tf2):
+        tf2 = tf2.toarray()
 
     if scale1:
         scaler1 = StandardScaler()

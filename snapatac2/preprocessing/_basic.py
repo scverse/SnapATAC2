@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal
 
@@ -28,7 +29,7 @@ def add_tile_matrix(
     bin_size: int = 500,
     inplace: bool = True,
     chunk_size: int = 500,
-    exclude_chroms: list[str] | str | None = ["chrM", "chrY", "M", "Y"],
+    exclude_chroms: Sequence[str] | None = ("chrM", "chrY", "M", "Y"),
     min_frag_size: int | None = None,
     max_frag_size: int | None = None,
     counting_strategy: Literal[

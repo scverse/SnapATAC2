@@ -404,7 +404,7 @@ def umap(
     adata: AnnData | np.ndarray,
     color: str | np.ndarray | None = None,
     use_rep: str = "X_umap",
-    marker_size: float = None,
+    marker_size: float | None = None,
     marker_opacity: float = 1,
     sample_size: int | None = None,
     **kwargs,
@@ -658,7 +658,7 @@ def coverage(
     groupby = [x for x in groupby]
     signal_values = []
     track_names = []
-    for k, v in sorted(list(internal.get_coverage(adata, region, groupby).items())):
+    for k, v in sorted(internal.get_coverage(adata, region, groupby).items()):
         track_names.append(k)
         signal_values.append(v)
     signal_values = np.array(signal_values)

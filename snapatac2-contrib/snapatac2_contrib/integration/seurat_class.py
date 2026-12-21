@@ -448,7 +448,7 @@ class SeuratIntegration:
             tf1, tf2, scaler1, scaler2 = downsample(
                 adata1,
                 adata2,
-                todense=True if dim_red == "rpca" else False,
+                todense=dim_red == "rpca",
                 scale1=scale1,
                 scale2=scale2,
                 max_cc_cell=max_cc_cell,
@@ -886,7 +886,7 @@ class SeuratIntegration:
         ])
         data_qry_index = np.concatenate([adata_list[i].obs_names for i in qry])
 
-        anchor, G, D, cum_qry = self.find_nearest_anchor(
+        anchor, G, D, _cum_qry = self.find_nearest_anchor(
             data=adata_list,
             data_qry=data_qry,
             ref=ref,

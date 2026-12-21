@@ -450,7 +450,7 @@ def link_tf_to_gene(network: rx.PyDiGraph) -> rx.PyDiGraph:
                         else:
                             targets[to] = [(edge_data, region_gene)]
 
-            for k, v in targets.items():
+            for k in targets:
                 # e1, e2 = aggregate(v)
                 # label = ''.join(['+' if x.cor_score > 0 else '-' for x in [e1, e2]])
                 # edges.append((fr, k, LinkData(label=label)))
@@ -643,21 +643,21 @@ def _to_igraph(
 def _network_stats(network: rx.PyDiGraph):
     from collections import defaultdict
 
-    nNodes = network.num_nodes()
-    nEdges = network.num_edges()
-    region_stat = defaultdict(
+    _n_nodes = network.num_nodes()
+    _n_edges = network.num_edges()
+    _region_stat = defaultdict(
         lambda: {
             "nParents": defaultdict(lambda: 0),
             "nChildren": defaultdict(lambda: 0),
         }
     )
-    motif_stat = defaultdict(
+    _motif_stat = defaultdict(
         lambda: {
             "nParents": defaultdict(lambda: 0),
             "nChildren": defaultdict(lambda: 0),
         }
     )
-    gene_stat = defaultdict(
+    _gene_stat = defaultdict(
         lambda: {
             "nParents": defaultdict(lambda: 0),
             "nChildren": defaultdict(lambda: 0),
@@ -665,8 +665,8 @@ def _network_stats(network: rx.PyDiGraph):
     )
 
     for fr, to, data in network.edge_index_map().values():
-        fr_type = network[fr].type
-        to_type = network[to].type
+        _fr_type = network[fr].type
+        _to_type = network[to].type
 
 
 class _DataPairIter:
@@ -765,13 +765,13 @@ def _get_data_iter(
                     ix = [peak_mat.var_names.get_loc(node_getter(x).id) for x in peaks]
                 mats.append(peak_mat.X[:, ix])
 
-        if all([sp.issparse(x) for x in mats]):
+        if all(sp.issparse(x) for x in mats):
             mat = sp.hstack(mats, format="csc")
         else:
             mat = np.hstack(mats)
         return (genes + peaks, mat)
 
-    all_genes = set([x.upper() for x in gene_mat.var_names])
+    all_genes = {x.upper() for x in gene_mat.var_names}
     select = all_genes if select is None else select
     id_XY = []
 

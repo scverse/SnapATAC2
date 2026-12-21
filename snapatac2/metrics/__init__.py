@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal
 
@@ -14,7 +15,7 @@ def tsse(
     adata: internal.AnnData | list[internal.AnnData],
     gene_anno: Genome | Path,
     *,
-    exclude_chroms: list[str] | str | None = ["chrM", "M"],
+    exclude_chroms: Sequence[str] | None = ("chrM", "M"),
     inplace: bool = True,
     n_jobs: int = 8,
 ) -> np.ndarray | list[np.ndarray] | None:
@@ -40,7 +41,7 @@ def tsse(
     gene_anno : snapatac2.genome.Genome or pathlib.Path
         Genome object with an `annotation` path, or a GTF/GFF annotation file
         path used to define transcription start sites.
-    exclude_chroms : list[str], str, or None, default: ["chrM", "M"]
+    exclude_chroms : Sequence[str] or None, default: ("chrM", "M")
         Chromosome names to exclude when computing the TSS profile. Use None to
         include all chromosomes.
     inplace : bool, default: True

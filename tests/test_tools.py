@@ -59,7 +59,7 @@ def test_aggregation1():
     expected = defaultdict(list)
     for g, v in zip(groups, list(x)):
         expected[g].append(v)
-    for k in expected.keys():
+    for k in expected:
         expected[k] = np.array(expected[k], dtype="float64").sum(axis=0)
 
     actual = snap.tl.aggregate_X(adata, groupby=groups)
@@ -102,7 +102,7 @@ def test_aggregation2():
     expected = defaultdict(list)
     for g, v in zip(groups, list(x)):
         expected[g].append(v)
-    for k in expected.keys():
+    for k in expected:
         expected[k] = np.array(expected[k], dtype="float64").sum(axis=0)
     expected = dict(expected.items())
 
@@ -222,7 +222,7 @@ def test_import(datadir):
         )
 
         gold = read_bed(fl)
-        test = read_bed(list(outputs.values())[0])
+        test = read_bed(next(iter(outputs.values())))
         for i, (g, t) in enumerate(zip(gold, test)):
             assert g == t, f"Line {i} mismatch: {g} != {t}"
 

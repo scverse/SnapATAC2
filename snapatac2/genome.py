@@ -52,7 +52,7 @@ class Genome:
         if callable(fasta):
             self._fetch_fasta = fasta
             self._fasta = None
-        elif isinstance(fasta, Path) or isinstance(fasta, str):
+        elif isinstance(fasta, (Path, str)):
             self._fasta = Path(fasta)
             self._fetch_fasta = None
         else:
@@ -61,7 +61,7 @@ class Genome:
         if callable(annotation):
             self._fetch_annotation = annotation
             self._annotation = None
-        elif isinstance(annotation, Path) or isinstance(annotation, str):
+        elif isinstance(annotation, (Path, str)):
             self._annotation = Path(annotation)
             self._fetch_annotation = None
         else:
@@ -111,7 +111,7 @@ class Genome:
             from pyfaidx import Fasta
 
             fasta = Fasta(self.fasta)
-            self._chrom_sizes = {chr: len(fasta[chr]) for chr in fasta.keys()}
+            self._chrom_sizes = {chr: len(fasta[chr]) for chr in fasta}
         return self._chrom_sizes
 
 

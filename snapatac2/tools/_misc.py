@@ -237,7 +237,7 @@ def marker_enrichment(
     import polars as pl
     from scipy.stats import zscore
 
-    gene_names = dict((x.upper(), i) for i, x in enumerate(gene_matrix.var_names))
+    gene_names = {x.upper(): i for i, x in enumerate(gene_matrix.var_names)}
     retained = []
     removed = []
     for key in markers:
@@ -304,7 +304,7 @@ def _hierarchical_enrichment(
                 leaves = leaves + node2.pre_order(lambda x: x.id)
             n = len(leaves)
             count = Counter(g for i in leaves for g in genes[i])
-            for key in count.keys():
+            for key in count:
                 count[key] /= n
             return count
 
@@ -371,4 +371,4 @@ def _get_sizes(regions):
         x = x.split(":")[1].split("-")
         return int(x[1]) - int(x[0])
 
-    return np.array(list(size(x) for x in regions), dtype=np.float64)
+    return np.array([size(x) for x in regions], dtype=np.float64)

@@ -64,7 +64,7 @@ def read_10x_mtx(
         return list(
             filter(
                 lambda x: x.is_file(),
-                map(lambda x: Path(path + "/" + prefix + x), names),
+                (Path(path) / f"{prefix}{x}" for x in names),
             )
         )
 

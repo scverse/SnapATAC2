@@ -133,7 +133,7 @@ def scrublet(
         raise NameError("Matrix is empty")
 
     if n_neighbors is None:
-        n_neighbors = int(round(0.5 * np.sqrt(count_matrix.shape[0])))
+        n_neighbors = round(0.5 * np.sqrt(count_matrix.shape[0]))
 
     doublet_scores_obs, doublet_scores_sim, _, _ = scrub_doublets_core(
         count_matrix,
@@ -308,7 +308,7 @@ def scrub_doublets_core(
 
     if verbose:
         logging.info("Simulating doublets...")
-    (count_matrix_sim, total_counts_sim, _) = simulate_doublets(
+    (count_matrix_sim, _total_counts_sim, _) = simulate_doublets(
         count_matrix,
         total_counts_obs,
         sim_doublet_ratio,
@@ -446,7 +446,7 @@ def calculate_doublet_scores(
     ))
 
     # Adjust k (number of nearest neighbors) based on the ratio of simulated to observed cells
-    k_adj = int(round(k * (1 + n_sim / float(n_obs))))
+    k_adj = round(k * (1 + n_sim / float(n_obs)))
 
     # Find k_adj nearest neighbors
     if use_approx_neighbors:
@@ -469,7 +469,7 @@ def calculate_doublet_scores(
     rho = exp_doub_rate
     r = n_sim / float(n_obs)
     nd = n_sim_neigh.astype(float)
-    ns = n_obs_neigh.astype(float)
+    _ns = n_obs_neigh.astype(float)
     N = float(k_adj)
 
     # Bayesian
@@ -489,8 +489,8 @@ def calculate_doublet_scores(
 
     doublet_scores_obs = Ld[doub_labels == 0]
     doublet_scores_sim = Ld[doub_labels == 1]
-    doublet_errors_obs = se_Ld[doub_labels == 0]
-    doublet_errors_sim = se_Ld[doub_labels == 1]
+    _doublet_errors_obs = se_Ld[doub_labels == 0]
+    _doublet_errors_sim = se_Ld[doub_labels == 1]
 
     return (doublet_scores_obs, doublet_scores_sim)
 
