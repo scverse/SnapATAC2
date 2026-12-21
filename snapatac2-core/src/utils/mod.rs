@@ -9,43 +9,12 @@ use std::str::FromStr;
 use std::sync::mpsc::{Receiver, sync_channel};
 use std::thread::JoinHandle;
 
-use anndata::data::{ArrayConvert, DynArray, DynIndSparseMatrix};
-use anyhow::ensure;
 use bed_utils::bed::{BEDLike, MergeBed, NarrowPeak};
 use bed_utils::extsort::ExternalSorterBuilder;
-use ndarray::Array1;
-use sprs::{CompressedStorage, CsMatI, SpIndex};
+use sprs::CsMatI;
 
 /// CSR matrix with `u64` indices, the index type anndata uses by default.
 pub type CsrMatrix<T> = CsMatI<T, u64, u64>;
-
-/// Convert a sparse matrix from AnnData, which can have any index type
-/// (e.g. `i32` if written by Python), into a [`CsrMatrix`] with values of type `T`.
-pub fn to_csr<T>(mat: DynIndSparseMatrix) -> Result<CsrMatrix<T>>
-where
-    DynArray: ArrayConvert<Array1<T>>,
-{
-    fn reindex<T, I: SpIndex>(mat: CsMatI<T, I, u64>) -> Result<CsrMatrix<T>> {
-        ensure!(mat.is_csr(), "expected a CSR matrix, got CSC");
-        let shape = mat.shape();
-        let (indptr, indices, data) = mat.into_raw_storage();
-        let indices = indices.into_iter().map(|i| i.index() as u64).collect();
-        // SAFETY: only the index type changes, the structure was validated when reading
-        Ok(unsafe { CsMatI::new_unchecked(CompressedStorage::CSR, shape, indptr, indices, data) })
-    }
-    match mat {
-        DynIndSparseMatrix::U64(m) => {
-            let m: CsrMatrix<T> = m.try_convert()?;
-            ensure!(m.is_csr(), "expected a CSR matrix, got CSC");
-            Ok(m)
-        }
-        DynIndSparseMatrix::I16(m) => reindex(m.try_convert()?),
-        DynIndSparseMatrix::I32(m) => reindex(m.try_convert()?),
-        DynIndSparseMatrix::I64(m) => reindex(m.try_convert()?),
-        DynIndSparseMatrix::U16(m) => reindex(m.try_convert()?),
-        DynIndSparseMatrix::U32(m) => reindex(m.try_convert()?),
-    }
-}
 
 /// Build a [`CsrMatrix`] from rows of sorted, unique `(column, value)` pairs.
 pub fn csr_from_rows<T>(rows: Vec<Vec<(usize, T)>>, num_cols: usize) -> CsrMatrix<T> {

@@ -2,7 +2,7 @@ use crate::feature_count::{CountingStrategy, FeatureCounter};
 use crate::genome::{ChromSizes, GenomeBaseIndex};
 use crate::preprocessing::{Fragment, PairRead, SingleRead, SummaryType};
 
-use crate::utils::{CsrMatrix, csr_from_rows, to_csr};
+use crate::utils::{CsrMatrix, csr_from_rows};
 use anndata::ArrayData;
 use anndata::backend::{DataType, ScalarType};
 use anndata::data::{ArrayConvert, CsrNonCanonical, DynArray, DynIndSparseMatrix, Element};
@@ -671,11 +671,19 @@ where
                 DataType::CsrMatrix {
                     dtype: ScalarType::I32,
                     ..
-                } => helper(to_csr::<i32>(mat)?, &exclude_chroms, &index),
+                } => helper(
+                    ArrayConvert::<CsrMatrix<i32>>::try_convert(mat)?,
+                    &exclude_chroms,
+                    &index,
+                ),
                 DataType::CsrMatrix {
                     dtype: ScalarType::F32,
                     ..
-                } => helper(to_csr::<f32>(mat)?, &exclude_chroms, &index),
+                } => helper(
+                    ArrayConvert::<CsrMatrix<f32>>::try_convert(mat)?,
+                    &exclude_chroms,
+                    &index,
+                ),
                 ty => bail!("Unsupported data type: {ty:?}"),
             };
             Ok((values, a, b))
@@ -745,7 +753,7 @@ where
                     dtype: ScalarType::I32,
                     ..
                 } => helper(
-                    to_csr::<i32>(mat)?,
+                    ArrayConvert::<CsrMatrix<i32>>::try_convert(mat)?,
                     val_ty,
                     summary_ty,
                     &self.exclude_chroms,
@@ -756,7 +764,7 @@ where
                     dtype: ScalarType::F32,
                     ..
                 } => helper(
-                    to_csr::<f32>(mat)?,
+                    ArrayConvert::<CsrMatrix<f32>>::try_convert(mat)?,
                     val_ty,
                     summary_ty,
                     &self.exclude_chroms,
@@ -826,7 +834,7 @@ where
                     dtype: ScalarType::I32,
                     ..
                 } => helper(
-                    to_csr::<i32>(data)?,
+                    ArrayConvert::<CsrMatrix<i32>>::try_convert(data)?,
                     counter.clone(),
                     val_ty,
                     summary_ty,
@@ -837,7 +845,7 @@ where
                     dtype: ScalarType::F32,
                     ..
                 } => helper(
-                    to_csr::<f32>(data)?,
+                    ArrayConvert::<CsrMatrix<f32>>::try_convert(data)?,
                     counter.clone(),
                     val_ty,
                     summary_ty,
@@ -884,7 +892,8 @@ where
         counter.reset();
         self.iter.map(move |r| {
             let (mat, i, j) = r?;
-            let mat: CsrMatrix<T> = to_csr(mat)?;
+            let mat: CsrMatrix<T> = mat.try_convert()?;
+            anyhow::ensure!(mat.is_csr(), "expected a CSR matrix, got CSC");
             let n = j - i;
             let vec = (0..n)
                 .into_par_iter()

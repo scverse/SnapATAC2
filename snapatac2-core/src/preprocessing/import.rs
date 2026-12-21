@@ -96,7 +96,8 @@ where
         })
         .peekable();
     if arrays.peek().is_some() {
-        anndata.obsm()?.add_iter(obsm_key, arrays)?;
+        // the writer gets an iterator that stops at the first error, which is then returned
+        itertools::process_results(arrays, |arrays| anndata.obsm()?.add_iter(obsm_key, arrays))??;
         anndata
             .uns()?
             .add("reference_sequences", chrom_sizes.to_dataframe())?;
@@ -116,7 +117,7 @@ fn make_arraydata<V>(
     scanned_barcodes: &mut HashSet<String>,
     saved_barcodes: &mut Vec<String>,
     qc: &mut Vec<FragmentQC>,
-) -> ArrayData
+) -> Result<ArrayData>
 where
     V: TryFrom<i64> + Ord + std::marker::Send,
     ArrayData: From<anndata::data::CsrNonCanonical<V>>,
@@ -150,8 +151,7 @@ where
         .collect::<Vec<_>>();
     let (r, c, offset, ind, data) = to_csr_data(counts, num_features);
     // `from_csr_data` falls back to a non-canonical matrix if there are duplicate entries
-    let offset = offset.into_iter().map(|x| x as usize).collect();
-    from_csr_data(r, c, offset, ind, data).unwrap()
+    from_csr_data(r, c, offset, ind, data)
 }
 
 fn count_fragments<V>(

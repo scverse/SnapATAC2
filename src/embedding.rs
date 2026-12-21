@@ -1,13 +1,13 @@
 use crate::utils::AnnDataLike;
-use snapatac2_core::utils::{csr_from_rows, to_csr, CsrMatrix, PrefetchIterator};
+use snapatac2_core::utils::{csr_from_rows, CsrMatrix, PrefetchIterator};
 
 use anndata::{
-    data::{DynIndSparseMatrix, SelectInfoElem, Stackable},
+    data::{ArrayConvert, SelectInfoElem, Stackable},
     AnnDataOp, ArrayData, ArrayElemOp, Backend, Selectable,
 };
 use anndata_hdf5::H5;
 use anyhow::Context as _;
-use anyhow::Result;
+use anyhow::{ensure, Result};
 use indicatif::{ProgressIterator, ProgressStyle};
 use itertools::Itertools;
 use log::info;
@@ -32,12 +32,11 @@ pub(crate) fn spectral_embedding<'py>(
     macro_rules! run {
         ($data:expr) => {{
             let slice = pyanndata::data::to_select_elem(selected_features, $data.n_vars()?)?;
-            let mut mat: CsrMatrix<f64> = to_csr(
-                $data
-                    .x()?
-                    .slice_axis::<DynIndSparseMatrix, _>(1, slice)?
-                    .unwrap(),
-            )?;
+            let mut mat: CsrMatrix<f64> = $data
+                .x()?
+                .slice_axis_cast(1, slice)?
+                .context("X is empty")?;
+            ensure!(mat.is_csr(), "X must be a CSR matrix");
             if let Some(weights) = feature_weights {
                 normalize(&mut mat, &weights);
             } else {
@@ -160,15 +159,19 @@ pub(crate) fn spectral_embedding_nystrom<'py>(
             info!("Compute IDF and extract submatrix...");
             // Extract submatrix and compute idf
             let feat = selected_features.clone();
+            // TODO: use `chunks_cast::<CsrMatrix<f64>>` in both chunk loops below once
+            // https://github.com/scverse/anndata-rs/pull/93 is released
+            // (makes its iterator `'static`, which `PrefetchIterator` needs)
             let (seed_mat, idf): (CsrMatrix<f64>, Vec<f64>) = get_submatrix_and_idf(
                 PrefetchIterator::new(
                     $data
                         .x()?
-                        .chunks::<DynIndSparseMatrix>(chunk_size * num_threads)?
+                        .chunks::<ArrayData>(chunk_size * num_threads)?
                         .context("X is empty")?
                         .map(move |chunk| {
                             let (x, i, j) = chunk?;
-                            let mat: CsrMatrix<f64> = to_csr(x)?;
+                            let mat: CsrMatrix<f64> = x.try_convert()?;
+                            ensure!(mat.is_csr(), "X must be a CSR matrix");
                             anyhow::Ok((mat.select_axis(1, &feat)?, i, j))
                         })
                         .progress_with_style(style.clone())
@@ -188,11 +191,11 @@ pub(crate) fn spectral_embedding_nystrom<'py>(
             let data_iter = PrefetchIterator::new(
                 $data
                     .x()?
-                    .chunks(chunk_size * num_threads)?
+                    .chunks::<ArrayData>(chunk_size * num_threads)?
                     .context("X is empty")?
                     .map(move |r| {
-                        let (x, _, _): (DynIndSparseMatrix, _, _) = r?;
-                        let mat: CsrMatrix<f64> = to_csr(x)?;
+                        let mat: CsrMatrix<f64> = r?.0.try_convert()?;
+                        ensure!(mat.is_csr(), "X must be a CSR matrix");
                         mat.select_axis(1, &selected_features)
                     })
                     .progress_with_style(style)
@@ -446,14 +449,11 @@ pub(crate) fn multi_spectral_embedding<'py>(
                 ($data:expr) => {{
                     let slice = pyanndata::data::to_select_elem(&s, $data.n_vars()?)
                         .expect("Invalid feature selection");
-                    let mut mat: CsrMatrix<f64> = to_csr(
-                        $data
-                            .x()?
-                            .slice_axis::<DynIndSparseMatrix, _>(1, slice)
-                            .unwrap()
-                            .expect("X is None"),
-                    )
-                    .unwrap();
+                    let mut mat: CsrMatrix<f64> = $data
+                        .x()?
+                        .slice_axis_cast(1, slice)?
+                        .context("X is empty")?;
+                    ensure!(mat.is_csr(), "X must be a CSR matrix");
                     let feature_weights = idf(&mat);
 
                     // feature weighting and L2 norm normalization.

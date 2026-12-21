@@ -1,4 +1,4 @@
-use crate::utils::{CsrMatrix, to_csr};
+use crate::utils::CsrMatrix;
 use anndata::{AnnDataOp, ArrayData, ArrayElemOp, data::ArrayConvert};
 use anyhow::{Context as _, Result, ensure};
 use indexmap::IndexSet;
@@ -37,7 +37,7 @@ pub fn aggregate_x<A: AnnDataOp>(
                         });
                 }
                 ArrayData::CsrMatrix(csr) => {
-                    let csr: CsrMatrix<f64> = to_csr(csr).unwrap();
+                    let csr: CsrMatrix<f64> = csr.try_convert()?;
                     for (i, row) in csr.outer_iterator().enumerate() {
                         if let Some(g) = &groupby[pos + i] {
                             let i = groups.get_index_of(g).unwrap();
@@ -68,7 +68,7 @@ pub fn aggregate_x<A: AnnDataOp>(
                     });
                 }
                 ArrayData::CsrMatrix(csr) => {
-                    let csr: CsrMatrix<f64> = to_csr(csr).unwrap();
+                    let csr: CsrMatrix<f64> = csr.try_convert()?;
                     for row in csr.outer_iterator() {
                         row.iter().for_each(|(i, v)| {
                             result[i] += *v;
