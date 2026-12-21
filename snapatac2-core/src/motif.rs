@@ -1,9 +1,5 @@
 use itertools::Itertools;
-use std::{
-    default::Default,
-    io::Error,
-    str::FromStr,
-};
+use std::{default::Default, io::Error, str::FromStr};
 
 /// Background nucleotide probabilities in A/C/G/T order.
 ///
