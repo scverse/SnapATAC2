@@ -286,13 +286,6 @@ impl Nystrom {
             .collect()
     }
 
-    fn transform(&self, mut mat: CsrMatrix<f64>, scale_factor: usize) -> Array2<f64> {
-        let scale_factor = scale_factor as f64 / mat.rows() as f64;
-        // feature weighting and L2 norm normalization.
-        normalize(&mut mat, &self.feature_weights);
-        self.scale(&mat * &self.qmat, scale_factor)
-    }
-
     fn scale(&self, mut qmat: Array2<f64>, scale_factor: f64) -> Array2<f64> {
         let q_sum = qmat.sum_axis(Axis(0)) * &self.evals * scale_factor;
         let mut d = qmat.dot(&q_sum);

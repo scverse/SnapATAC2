@@ -137,7 +137,7 @@ impl DNAMotif {
     fn look_ahead_search(
         &self,
         bg: &BackgroundProb,
-        remain_best: &Vec<f64>, // best possible match score of suffixes
+        remain_best: &[f64], // best possible match score of suffixes
         seq: &[u8],
         start: usize,
         thres: f64,
@@ -291,8 +291,7 @@ impl ScoreCDF {
                     accum
                         .iter()
                         .enumerate()
-                        .skip_while(|(_, x)| **x == 0.0)
-                        .next()
+                        .find(|(_, x)| **x != 0.0)
                         .unwrap()
                         .0,
                 ) + min_prob;
@@ -301,8 +300,7 @@ impl ScoreCDF {
                         .iter()
                         .enumerate()
                         .rev()
-                        .skip_while(|(_, x)| **x == 0.0)
-                        .next()
+                        .find(|(_, x)| **x != 0.0)
                         .unwrap()
                         .0,
                 ) + max_prob;

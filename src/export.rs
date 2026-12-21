@@ -183,8 +183,8 @@ fn get_coverage_helper<A: SnapData>(
                     let start =
                         f.start().max(region.start()).saturating_sub(region.start()) as usize;
                     let end = f.end().min(region.end()).saturating_sub(region.start()) as usize;
-                    for i in start..end {
-                        count[i] += 1.0;
+                    for c in &mut count[start..end] {
+                        *c += 1.0;
                     }
                 });
             });

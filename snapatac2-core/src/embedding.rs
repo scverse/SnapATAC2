@@ -117,3 +117,30 @@ where
             .collect()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Matrix where every row has the first `filled` of `cols` columns set.
+    fn filled_csr_matrix(rows: usize, cols: usize, filled: usize) -> CsrMatrix<f64> {
+        let indptr = (0..=rows).map(|i| (i * filled) as u64).collect();
+        let indices = (0..rows).flat_map(|_| 0..filled as u64).collect();
+        CsrMatrix::new((rows, cols), indptr, indices, vec![1.0; rows * filled])
+    }
+
+    #[test]
+    fn test_idf_parallel_matches_sequential() {
+        // all columns equal count → all 1.0
+        let uniform = filled_csr_matrix(50, 30, 30);
+        assert_eq!(std::iter::once(uniform.clone()).idf(), vec![1.0; 30]);
+        assert_eq!(idf_from_chunks_parallel([uniform]), vec![1.0; 30]);
+
+        // half the columns empty, split into chunks
+        let chunks = vec![filled_csr_matrix(40, 20, 10), filled_csr_matrix(7, 20, 10)];
+        let seq = chunks.clone().into_iter().idf();
+        assert_eq!(idf_from_chunks_parallel(chunks), seq);
+        assert_eq!(seq[0], (47f64 / 46.0).ln());
+        assert_eq!(seq[19], 47f64.ln());
+    }
+}

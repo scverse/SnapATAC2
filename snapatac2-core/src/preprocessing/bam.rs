@@ -57,12 +57,12 @@ impl FragmentQC {
     /// Report the quality control metrics.
     /// The metrics are:
     /// - Fraction_duplicates: Fraction of high-quality read pairs that are deemed
-    ///                        to be PCR duplicates. This metric is a measure of
-    ///                        sequencing saturation and is a function of library
-    ///                        complexity and sequencing depth. More specifically,
-    ///                        this is the fraction of high-quality fragments with a
-    ///                        valid barcode that align to the same genomic position
-    ///                        as another read pair in the library.
+    ///   to be PCR duplicates. This metric is a measure of
+    ///   sequencing saturation and is a function of library
+    ///   complexity and sequencing depth. More specifically,
+    ///   this is the fraction of high-quality fragments with a
+    ///   valid barcode that align to the same genomic position
+    ///   as another read pair in the library.
     pub fn report(&self) -> HashMap<String, f64> {
         let mut result = HashMap::new();
         result.insert(

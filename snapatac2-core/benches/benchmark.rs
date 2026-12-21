@@ -25,40 +25,6 @@ fn random_csr_matrix(rows: usize, cols: usize, density: f64, rng: &mut StdRng) -
     CsrMatrix::new((rows, cols), indptr, indices, data)
 }
 
-/// Create a matrix with all columns having the same count (edge case test)
-fn uniform_csr_matrix(rows: usize, cols: usize) -> CsrMatrix<f64> {
-    let mut indptr = Vec::with_capacity(rows + 1);
-    let mut indices = Vec::new();
-    let mut data = Vec::new();
-
-    indptr.push(0);
-    for _ in 0..rows {
-        // Each row has all columns filled
-        indices.extend(0..cols as u64);
-        data.extend(std::iter::repeat_n(1.0, cols));
-        indptr.push(indices.len() as u64);
-    }
-
-    CsrMatrix::new((rows, cols), indptr, indices, data)
-}
-
-/// Create a matrix with some columns having zero counts (edge case test)
-fn sparse_csr_matrix(rows: usize, cols: usize) -> CsrMatrix<f64> {
-    let mut indptr = Vec::with_capacity(rows + 1);
-    let mut indices = Vec::new();
-    let mut data = Vec::new();
-
-    indptr.push(0);
-    for _ in 0..rows {
-        // Only fill first half of columns
-        indices.extend(0..(cols / 2) as u64);
-        data.extend(std::iter::repeat_n(1.0, cols / 2));
-        indptr.push(indices.len() as u64);
-    }
-
-    CsrMatrix::new((rows, cols), indptr, indices, data)
-}
-
 fn bench_idf(c: &mut Criterion) {
     let mut group = c.benchmark_group("IDF");
     group.sample_size(20);

@@ -157,7 +157,7 @@ pub trait QualityControl: SnapData {
     /// [ATAC QC] Compute the fraction of reads in each region.
     fn frac_read_in_region<D>(
         &self,
-        regions: &Vec<GIntervalMap<D>>,
+        regions: &[GIntervalMap<D>],
         normalized: bool,
         count_as_insertion: bool,
     ) -> Result<Array2<f64>> {
@@ -765,7 +765,7 @@ impl TssRegions {
         }
     }
 
-    pub fn len(&self) -> usize {
+    pub fn window_len(&self) -> usize {
         2 * self.window_size as usize + 1
     }
 }
@@ -808,7 +808,7 @@ pub struct TSSe<'a> {
 impl<'a> TSSe<'a> {
     pub fn new(promoters: &'a TssRegions) -> Self {
         Self {
-            counts: vec![0; promoters.len()],
+            counts: vec![0; promoters.window_len()],
             n_overlapping: 0,
             n_total: 0,
             promoters,

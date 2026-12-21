@@ -357,8 +357,8 @@ impl std::str::FromStr for Normalization {
 /// * `normalization` - Normalization method.
 /// * `include_for_norm` - If specified, only the regions that overlap with these intervals will be used for normalization.
 /// * `exclude_for_norm` - If specified, the regions that overlap with these intervals will be
-///                        excluded from normalization. If a region is in both "include_for_norm" and
-///                        "exclude_for_norm", it will be excluded.
+///   excluded from normalization. If a region is in both "include_for_norm" and
+///   "exclude_for_norm", it will be excluded.
 fn create_bedgraph_from_sorted_fragments<I, B>(
     fragments: I,
     chrom_sizes: &ChromSizes,
@@ -699,7 +699,7 @@ mod tests {
 
     #[test]
     fn test_smoothing() {
-        fn test_eq(this: &Vec<BedGraph<f64>>, other: &Vec<BedGraph<f64>>) -> bool {
+        fn test_eq(this: &[BedGraph<f64>], other: &[BedGraph<f64>]) -> bool {
             this.iter().zip(other.iter()).all(|(a, b)| {
                 a.chrom() == b.chrom()
                     && a.start() == b.start()

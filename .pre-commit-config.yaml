@@ -11,12 +11,6 @@ repos:
   - id: ruff-format
 - repo: local
   hooks:
-  - id: cargo-fmt
-    name: cargo fmt
-    entry: cargo fmt --all
-    language: system
-    types: [rust]
-    pass_filenames: false  # rustfmt on single files ignores the crate’s edition
   - id: cargo-clippy
     name: cargo clippy
     # fix what can be fixed, then fail on remaining warnings.
@@ -25,3 +19,10 @@ repos:
     language: system
     types: [rust]
     pass_filenames: false
+  # after clippy, so its --fix output gets formatted in the same run
+  - id: cargo-fmt
+    name: cargo fmt
+    entry: cargo fmt --all
+    language: system
+    types: [rust]
+    pass_filenames: false  # rustfmt on single files ignores the crate’s edition

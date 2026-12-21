@@ -52,7 +52,7 @@ pub struct TranscriptParserOptions {
     pub gene_id_key: String,
 }
 
-impl<'a> Default for TranscriptParserOptions {
+impl Default for TranscriptParserOptions {
     fn default() -> Self {
         Self {
             transcript_name_key: "transcript_name".to_string(),
@@ -302,6 +302,10 @@ impl GenomeBaseIndex {
             .unwrap_or(0)
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.binned_accum_len.is_empty()
+    }
+
     pub fn chrom_sizes(&self) -> impl Iterator<Item = (&String, u64)> + '_ {
         let mut prev = 0;
         self.chroms
@@ -423,7 +427,8 @@ impl GenomeBaseIndex {
     }
 
     // Given a base index, find the corresponding index in the downsampled matrix.
-    pub(crate) fn get_coarsed_position(&self, pos: usize) -> usize {
+    #[cfg(test)]
+    fn get_coarsed_position(&self, pos: usize) -> usize {
         if self.step <= 1 {
             pos
         } else {

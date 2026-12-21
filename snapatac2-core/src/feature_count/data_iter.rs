@@ -342,8 +342,8 @@ where
             let row_start = row_offsets[row] as usize;
             let row_end = row_offsets[row + 1] as usize;
 
-            for k in row_start..row_end {
-                let (chrom, pos) = ori_index.get_position(col_indices[k] as usize);
+            for i in &col_indices[row_start..row_end] {
+                let (chrom, pos) = ori_index.get_position(*i as usize);
                 if exclude_chroms.is_empty() || !exclude_chroms.contains(chrom) {
                     let i = new_index.get_position_rev(chrom, pos);
                     let entry = count.entry(i).or_insert(Zero::zero());
