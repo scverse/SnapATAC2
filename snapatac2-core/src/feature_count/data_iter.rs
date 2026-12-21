@@ -18,17 +18,15 @@ use std::{
     ops::AddAssign,
 };
 
+type BoxSizedIter<T> = Box<dyn Sync + ExactSizeIterator<Item = Result<T>>>;
+
 /// Represents an iterator over compressed fragment data. Fragments can be either single-end or paired-end.
 /// The iterator yields tuples containing a compressed sparse row matrix, a start index, and an end
 /// index. The matrix contains fragment information, where the row indices correspond to different cells
 /// and the column indices correspond to genomic positions.
 pub enum CompressedFragmentIter {
-    FragmentSingle(
-        Box<dyn Sync + ExactSizeIterator<Item = Result<(CsrNonCanonical<i32>, usize, usize)>>>,
-    ),
-    FragmentPaired(
-        Box<dyn Sync + ExactSizeIterator<Item = Result<(CsrNonCanonical<u32>, usize, usize)>>>,
-    ),
+    FragmentSingle(BoxSizedIter<(CsrNonCanonical<i32>, usize, usize)>),
+    FragmentPaired(BoxSizedIter<(CsrNonCanonical<u32>, usize, usize)>),
 }
 
 /// Helper function to convert single-end fragment data to raw fragments.
@@ -226,9 +224,7 @@ impl FragmentData {
     }
 
     /// Return an iterator of raw fragments.
-    pub fn into_fragments(
-        self,
-    ) -> Box<dyn ExactSizeIterator<Item = Result<(Vec<Vec<Fragment>>, usize, usize)>>> {
+    pub fn into_fragments(self) -> BoxSizedIter<(Vec<Vec<Fragment>>, usize, usize)> {
         match self.data_iter {
             CompressedFragmentIter::FragmentSingle(iter) => {
                 Box::new(single_to_fragments(self.index, self.exclude_chroms, iter))
@@ -269,9 +265,7 @@ impl FragmentData {
     }
 
     /// Output the raw coverage matrix.
-    pub fn into_array_iter(
-        self,
-    ) -> Box<dyn ExactSizeIterator<Item = Result<(CsrMatrix<u32>, usize, usize)>>> {
+    pub fn into_array_iter(self) -> BoxSizedIter<(CsrMatrix<u32>, usize, usize)> {
         let index = self.get_gindex();
         let ori_index = self.index;
         match self.data_iter {

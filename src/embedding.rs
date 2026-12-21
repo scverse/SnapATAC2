@@ -19,6 +19,8 @@ use rand::SeedableRng;
 use rayon::{iter::IntoParallelIterator, prelude::ParallelIterator};
 use std::{collections::HashSet, ops::Deref};
 
+type T1D2D<'py> = (Bound<'py, PyArray1<f64>>, Bound<'py, PyArray2<f64>>);
+
 #[pyfunction]
 #[pyo3(signature = (anndata, selected_features, n_components, random_state, feature_weights=None))]
 pub(crate) fn spectral_embedding<'py>(
@@ -28,7 +30,7 @@ pub(crate) fn spectral_embedding<'py>(
     n_components: usize,
     random_state: i64,
     feature_weights: Option<Vec<f64>>,
-) -> Result<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray2<f64>>)> {
+) -> Result<T1D2D<'py>> {
     macro_rules! run {
         ($data:expr) => {{
             let slice = pyanndata::data::to_select_elem(selected_features, $data.n_vars()?)?;
@@ -130,7 +132,7 @@ pub(crate) fn spectral_embedding_nystrom<'py>(
     chunk_size: usize,
     feature_weights: Option<Vec<f64>>,
     num_threads: usize,
-) -> Result<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray2<f64>>)> {
+) -> Result<T1D2D<'py>> {
     macro_rules! run {
         ($data:expr) => {{
             // Get feature indices
@@ -432,7 +434,7 @@ pub(crate) fn multi_spectral_embedding<'py>(
     weights: Vec<f64>,
     n_components: usize,
     random_state: i64,
-) -> Result<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray2<f64>>)> {
+) -> Result<T1D2D<'py>> {
     info!("Compute normalized views...");
     let mats: Vec<_> = anndata
         .into_iter()

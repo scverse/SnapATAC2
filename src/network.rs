@@ -7,6 +7,7 @@ use snapatac2_core::{genome::Promoters, network::link_region_to_promoter};
 use std::{collections::HashMap, str::FromStr};
 
 #[pyfunction]
+#[allow(clippy::type_complexity, reason = "return type isn’t actually complex")]
 pub(crate) fn link_region_to_gene(
     regions: Vec<String>,
     annot_fl: &str,

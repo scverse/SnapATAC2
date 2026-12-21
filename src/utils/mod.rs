@@ -26,6 +26,7 @@ use std::path::PathBuf;
 use std::str::FromStr;
 
 #[pyfunction]
+#[allow(clippy::type_complexity, reason = "return type isn’t actually complex")]
 pub fn aggregate_x<'py>(
     py: Python<'py>,
     anndata: AnnDataLike,
