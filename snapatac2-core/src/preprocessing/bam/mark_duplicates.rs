@@ -260,7 +260,7 @@ where
     I: Iterator<Item = AlignmentInfo>,
     F: FnMut(&AlignmentInfo) -> String,
 {
-    pub fn into_fragments<'a>(
+    pub fn drain_fragments<'a>(
         &'a self,
         header: &'a Header,
     ) -> impl Iterator<Item = Vec<Fragment>> + 'a {

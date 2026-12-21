@@ -129,9 +129,10 @@ pub struct BamQC {
 
 impl BamQC {
     pub fn new(mitochondrion: Option<HashSet<usize>>) -> Self {
-        let mut qc = BamQC::default();
-        qc.mitochondrion = mitochondrion;
-        qc
+        BamQC {
+            mitochondrion,
+            ..BamQC::default()
+        }
     }
 
     pub fn update(&mut self, record: &Record, barcode: &Option<String>) {
@@ -179,7 +180,7 @@ impl BamQC {
     /// - sequenced_read_pairs: number of read pairs in the input BAM file.
     /// - frac_confidently_mapped: Fraction of sequenced reads or read pairs with mapping quality >= 30.
     /// - frac_unmapped: Fraction of sequenced reads or read pairs that have
-    ///                      a valid barcode but could not be mapped to the genome.
+    ///   a valid barcode but could not be mapped to the genome.
     /// - frac_valid_barcode: Fraction of reads or read pairs with barcodes that match the whitelist after error correction.
     pub fn report(&self) -> HashMap<String, f64> {
         let mut result = HashMap::new();
@@ -252,7 +253,7 @@ pub struct AlignmentInfo {
 impl AlignmentInfo {
     pub fn new(rec: &Record, barcode: Option<String>, umi: Option<String>) -> Result<Self> {
         let cigar = rec.cigar();
-        let start: usize = rec.alignment_start().unwrap().unwrap().try_into()?;
+        let start: usize = rec.alignment_start().unwrap().unwrap().into();
         let alignment_start: u32 = start.try_into()?;
         let alignment_span: u32 = cigar.alignment_span()?.try_into()?;
         let alignment_end = alignment_start + alignment_span - 1;

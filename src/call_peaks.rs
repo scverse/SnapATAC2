@@ -31,7 +31,7 @@ use std::sync::{Arc, Mutex};
 use std::{collections::HashMap, ops::Deref, path::PathBuf};
 
 #[pyfunction]
-pub fn py_merge_peaks<'py>(
+pub fn py_merge_peaks(
     peaks: HashMap<String, PyDataFrame>,
     chrom_sizes: HashMap<String, u64>,
     half_width: u64,
@@ -453,7 +453,7 @@ pub fn export_tags(
 fn _export_tags<D: SnapData, P: AsRef<std::path::Path>>(
     data: &D,
     dir: P,
-    group_by: &Vec<PyBackedStr>,
+    group_by: &[PyBackedStr],
     replicates: Option<&Vec<PyBackedStr>>,
     max_frag_size: Option<u64>,
     selections: Option<HashSet<String>>,

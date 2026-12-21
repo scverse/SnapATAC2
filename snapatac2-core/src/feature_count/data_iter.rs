@@ -873,9 +873,9 @@ pub struct ChromValueIter<I> {
     pub(crate) length: usize,
 }
 
-impl<'a, I> ChromValueIter<I>
+impl<I> ChromValueIter<I>
 where
-    I: ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>> + 'a,
+    I: ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>>,
 {
     /// Aggregate the values in the iterator by the given `FeatureCounter`.
     pub fn aggregate_by<C, T>(

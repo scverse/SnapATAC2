@@ -100,18 +100,18 @@ impl FragmentQC {
 /// * `is_paired` - Indicate whether the BAM file contain paired-end reads.
 /// * `barcode_tag` - Extract barcodes from TAG fields of BAM records, e.g., `barcode_tag = "CB"`.
 /// * `barcode_regex` - Extract barcodes from read names of BAM records using regular expressions.
-///     Reguler expressions should contain exactly one capturing group
-///     (Parentheses group the regex between them) that matches
-///     the barcodes. For example, `barcode_regex = "(..:..:..:..):\w+$"`
-///     extracts `bd:69:Y6:10` from
-///     `A01535:24:HW2MMDSX2:2:1359:8513:3458:bd:69:Y6:10:TGATAGGTTG`.
+///   Reguler expressions should contain exactly one capturing group
+///   (Parentheses group the regex between them) that matches
+///   the barcodes. For example, `barcode_regex = "(..:..:..:..):\w+$"`
+///   extracts `bd:69:Y6:10` from
+///   `A01535:24:HW2MMDSX2:2:1359:8513:3458:bd:69:Y6:10:TGATAGGTTG`.
 /// * `umi_tag` - Extract UMI from TAG fields of BAM records.
 /// * `umi_regex` - Extract UMI from read names of BAM records using regular expressions.
-///     See `barcode_regex` for more details.
+///   See `barcode_regex` for more details.
 /// * `shift_left` - Insertion site correction for the left end.
 /// * `shift_right` - Insertion site correction for the right end.
 /// * `chunk_size` - The size of data retained in memory when performing sorting. Larger chunk sizes
-///     result in faster sorting and greater memory usage.
+///   result in faster sorting and greater memory usage.
 /// * `source` - The source of the data, e.g., "10x", used for specific processing.
 /// * `compression` - Compression algorithm to use for the output file. Valid values are `gzip` and `zstandard`.
 /// * `compression_level` - Compression level to use for the output file. Valid values are 0-9 for `gzip` and 1-22 for `zstandard`.
@@ -141,14 +141,14 @@ pub fn make_fragment_file<P1: AsRef<Path>, P2: AsRef<Path>, P3: AsRef<Path>>(
         bail!("Can only set umi_tag or umi_regex but not both");
     }
     let barcode = match barcode_tag {
-        Some(tag) => BarcodeLocation::InData(Tag::try_from(tag)?),
+        Some(tag) => BarcodeLocation::InData(Tag::from(tag)),
         None => match barcode_regex {
             Some(regex) => BarcodeLocation::Regex(Regex::new(regex)?),
             None => bail!("Either barcode_tag or barcode_regex must be set"),
         },
     };
     let umi = match umi_tag {
-        Some(tag) => Some(BarcodeLocation::InData(Tag::try_from(tag)?)),
+        Some(tag) => Some(BarcodeLocation::InData(Tag::from(tag))),
         None => match umi_regex {
             Some(regex) => Some(BarcodeLocation::Regex(Regex::new(regex)?)),
             None => None,
@@ -189,7 +189,7 @@ pub fn make_fragment_file<P1: AsRef<Path>, P2: AsRef<Path>, P3: AsRef<Path>>(
         &mut library_qc,
     );
     group_bam_by_barcode(filtered_records, is_paired, temp_dir, chunk_size)
-        .into_fragments(&header)
+        .drain_fragments(&header)
         .progress_with(spinner)
         .for_each(|barcode| {
             barcode.into_iter().for_each(|mut rec| {
