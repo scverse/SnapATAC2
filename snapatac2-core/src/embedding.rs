@@ -1,4 +1,4 @@
-use nalgebra_sparse::CsrMatrix;
+use crate::utils::CsrMatrix;
 use itertools::Itertools;
 use rayon::iter::{ParallelBridge, ParallelIterator};
 
@@ -9,7 +9,7 @@ pub trait InverseDocumentFrequency {
     /// The IDF is computed as `log(N / df)`, where `N` is the total number of documents
     /// and `df` is the document frequency of the term.
     /// If a term appears in all documents, its IDF is set to log(N / (N - 1)).
-    /// If a term does not appear in any document, its IDF is set to log(N / 1) to 
+    /// If a term does not appear in any document, its IDF is set to log(N / 1) to
     /// avoid division by zero.
     fn idf(self) -> Vec<f64>;
 }
@@ -17,10 +17,10 @@ pub trait InverseDocumentFrequency {
 /*
 impl InverseDocumentFrequency for &CsrMatrix<f64> {
     fn idf(self) -> Vec<f64> {
-        let mut idf = vec![0.0; self.ncols()];
+        let mut idf = vec![0.0; self.cols()];
         // Compute document frequency for each term
-        self.col_indices().iter().for_each(|i| idf[*i] += 1.0);
-        let n = self.nrows() as f64;
+        self.indices().iter().for_each(|i| idf[*i as usize] += 1.0);
+        let n = self.rows() as f64;
         if idf.iter().all_equal() {
             vec![1.0; idf.len()]
         } else {
@@ -41,11 +41,11 @@ impl InverseDocumentFrequency for &CsrMatrix<f64> {
 impl<I: Iterator<Item = CsrMatrix<f64>>> InverseDocumentFrequency for I {
     fn idf(self) -> Vec<f64> {
         let mut iter = self.peekable();
-        let mut idf = vec![0.0; iter.peek().unwrap().ncols()];
+        let mut idf = vec![0.0; iter.peek().unwrap().cols()];
         let mut n = 0.0;
         iter.for_each(|mat| {
-            mat.col_indices().iter().for_each(|i| idf[*i] += 1.0);
-            n += mat.nrows() as f64;
+            mat.indices().iter().for_each(|i| idf[*i as usize] += 1.0);
+            n += mat.rows() as f64;
         });
         if idf.iter().all_equal() {
             vec![1.0; idf.len()]
@@ -63,7 +63,6 @@ impl<I: Iterator<Item = CsrMatrix<f64>>> InverseDocumentFrequency for I {
     }
 }
 
-
 // idf_from_chunks that parallelizes the counting step
 pub fn idf_from_chunks_parallel<I>(input: I) -> Vec<f64>
 where
@@ -72,32 +71,35 @@ where
     let mut idf: Option<Vec<f64>> = None;
     let mut n = 0.0;
     for mat in input {
-        let ncols = mat.ncols();
+        let ncols = mat.cols();
         if idf.is_none() {
             idf = Some(vec![0.0; ncols]);
         }
         let local: Vec<f64> = mat
-            .row_iter()
+            .outer_iterator()
             .par_bridge()
             .map(|row| {
                 let mut local = vec![0.0; ncols];
-                for i in row.col_indices() {
-                    local[*i] += 1.0;
+                for i in row.indices() {
+                    local[*i as usize] += 1.0;
                 }
                 local
             })
-            .reduce(|| vec![0.0; ncols], |mut a, b| {
-                for (x, y) in a.iter_mut().zip(b) {
-                    *x += y;
-                }
-                a
-            });
+            .reduce(
+                || vec![0.0; ncols],
+                |mut a, b| {
+                    for (x, y) in a.iter_mut().zip(b) {
+                        *x += y;
+                    }
+                    a
+                },
+            );
         if let Some(ref mut idf_vec) = idf {
             for (x, y) in idf_vec.iter_mut().zip(local) {
                 *x += y;
             }
         }
-        n += mat.nrows() as f64;
+        n += mat.rows() as f64;
     }
     let idf = idf.unwrap_or_default();
     if idf.iter().all_equal() {

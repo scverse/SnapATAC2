@@ -382,35 +382,36 @@ pub fn create_fwtrack_obj<'py>(
             let kwargs = pyo3::types::PyDict::new(py);
             kwargs.set_item("buffer_size", 100000)?;
             let fwt = macs.getattr("FWTrack")?.call((), Some(&kwargs))?;
-            let mut reader: ExternalChunk<Fragment> = ExternalChunk::open(std::fs::File::open(fl)?)?;
-                reader.try_for_each(|x| {
-                    let x = x?;
-                    let chr = x.chrom().as_bytes();
-                    if x.is_single() {
-                        match x.strand().unwrap() {
-                            Strand::Forward => {
-                                fwt.call_method1("add_loc", (chr, x.start(), 0))?;
-                                if has_replicate {
-                                    merged.call_method1("add_loc", (chr, x.start(), 0))?;
-                                }
-                            }
-                            Strand::Reverse => {
-                                fwt.call_method1("add_loc", (chr, x.end() - 1, 1))?;
-                                if has_replicate {
-                                    merged.call_method1("add_loc", (chr, x.end() - 1, 1))?;
-                                }
+            let mut reader: ExternalChunk<Fragment> =
+                ExternalChunk::open(std::fs::File::open(fl)?)?;
+            reader.try_for_each(|x| {
+                let x = x?;
+                let chr = x.chrom().as_bytes();
+                if x.is_single() {
+                    match x.strand().unwrap() {
+                        Strand::Forward => {
+                            fwt.call_method1("add_loc", (chr, x.start(), 0))?;
+                            if has_replicate {
+                                merged.call_method1("add_loc", (chr, x.start(), 0))?;
                             }
                         }
-                    } else {
-                        fwt.call_method1("add_loc", (chr, x.start(), 0))?;
-                        fwt.call_method1("add_loc", (chr, x.end() - 1, 1))?;
-                        if has_replicate {
-                            merged.call_method1("add_loc", (chr, x.start(), 0))?;
-                            merged.call_method1("add_loc", (chr, x.end() - 1, 1))?;
+                        Strand::Reverse => {
+                            fwt.call_method1("add_loc", (chr, x.end() - 1, 1))?;
+                            if has_replicate {
+                                merged.call_method1("add_loc", (chr, x.end() - 1, 1))?;
+                            }
                         }
                     }
-                    anyhow::Ok(())
-                })?;
+                } else {
+                    fwt.call_method1("add_loc", (chr, x.start(), 0))?;
+                    fwt.call_method1("add_loc", (chr, x.end() - 1, 1))?;
+                    if has_replicate {
+                        merged.call_method1("add_loc", (chr, x.start(), 0))?;
+                        merged.call_method1("add_loc", (chr, x.end() - 1, 1))?;
+                    }
+                }
+                anyhow::Ok(())
+            })?;
             fwt.call_method0("finalize")?;
             Ok(fwt)
         })
@@ -458,7 +459,7 @@ fn _export_tags<D: SnapData, P: AsRef<std::path::Path>>(
     selections: Option<HashSet<String>>,
 ) -> Result<HashMap<String, Vec<PathBuf>>> {
     // Get keys
-    ensure!(data.n_obs() == group_by.len(), "lengths differ");
+    ensure!(data.n_obs()? == group_by.len(), "lengths differ");
     let keys: Vec<(&str, &str)> = match replicates {
         Some(rep) => group_by
             .iter()
@@ -500,18 +501,23 @@ fn _export_tags<D: SnapData, P: AsRef<std::path::Path>>(
     fragments
         .into_fragment_groups(|x| keys[x])
         .progress_with_style(style)
-        .for_each(|vals| {
-            vals.into_par_iter().for_each(|(i, beds)| {
+        .try_for_each(|vals| {
+            vals?.into_par_iter().for_each(|(i, beds)| {
                 if let Some((_, fl)) = files.get(&i) {
                     let mut fl = fl.lock().unwrap();
-                    beds.into_iter()
-                        .for_each(|bed|  fl.add(bed.1).unwrap());
+                    beds.into_iter().for_each(|bed| fl.add(bed.1).unwrap());
                 }
-            })
-        });
+            });
+            anyhow::Ok(())
+        })?;
     let mut result = HashMap::new();
     files.into_iter().for_each(|((a, _), (filename, builder))| {
-        Arc::into_inner(builder).unwrap().into_inner().unwrap().finish().unwrap();
+        Arc::into_inner(builder)
+            .unwrap()
+            .into_inner()
+            .unwrap()
+            .finish()
+            .unwrap();
         result
             .entry(a.to_owned())
             .or_insert_with(Vec::new)
@@ -560,7 +566,7 @@ fn _call_peaks_bulk<'py, D: SnapData>(
         .into_fragments()
         .progress_with_style(style)
         .try_for_each(|vals| {
-            vals.0.into_iter().flatten().try_for_each(|x| {
+            vals?.0.into_iter().flatten().try_for_each(|x| {
                 let chr = x.chrom().as_bytes();
                 if x.is_single() {
                     match x.strand().unwrap() {

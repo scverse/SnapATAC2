@@ -1,5 +1,9 @@
 use itertools::Itertools;
-use std::{io::{Error, ErrorKind}, str::FromStr, default::Default};
+use std::{
+    default::Default,
+    io::{Error, ErrorKind},
+    str::FromStr,
+};
 
 /// Background nucleotide probabilities in A/C/G/T order.
 ///
@@ -41,9 +45,16 @@ impl FromStr for DNAMotif {
         }
         // skip
         lines.next();
-        let pwm = lines.map(|x| x.trim().split_ascii_whitespace()
-            .map(|v| v.parse().unwrap()).collect::<Vec<_>>().try_into().unwrap()
-        ).collect();
+        let pwm = lines
+            .map(|x| {
+                x.trim()
+                    .split_ascii_whitespace()
+                    .map(|v| v.parse().unwrap())
+                    .collect::<Vec<_>>()
+                    .try_into()
+                    .unwrap()
+            })
+            .collect();
 
         Ok(DNAMotif {
             id: first_line.strip_prefix("MOTIF ").unwrap().to_string(),
@@ -55,17 +66,21 @@ impl FromStr for DNAMotif {
 }
 
 impl DNAMotif {
-    pub fn size(&self) -> usize { self.probability.len() }
+    pub fn size(&self) -> usize {
+        self.probability.len()
+    }
 
     pub fn info_content(&self) -> f64 {
-        self.probability.iter().map(|row| {
-            let entropy: f64 = row.into_iter().map(|p| if *p == 0.0 {
-                0.0
-            } else {
-                -1.0 * *p * p.log2()
-            }).sum();
-            2.0 - entropy
-        }).sum()
+        self.probability
+            .iter()
+            .map(|row| {
+                let entropy: f64 = row
+                    .into_iter()
+                    .map(|p| if *p == 0.0 { 0.0 } else { -1.0 * *p * p.log2() })
+                    .sum();
+                2.0 - entropy
+            })
+            .sum()
     }
 
     /// Create a scanner using the supplied background probabilities.
@@ -90,7 +105,11 @@ impl DNAMotif {
 
     fn add_pseudocount(&mut self, pseudocount: f64) {
         self.probability.iter_mut().for_each(|ps| {
-            ps.iter_mut().for_each(|p| if *p == 0.0 { *p = pseudocount; });
+            ps.iter_mut().for_each(|p| {
+                if *p == 0.0 {
+                    *p = pseudocount;
+                }
+            });
             let s: f64 = ps.iter().sum();
             if s != 1.0 {
                 ps.iter_mut().for_each(|p| *p /= s);
@@ -99,12 +118,19 @@ impl DNAMotif {
     }
 
     fn optimal_scores_suffix(&self, bg: &BackgroundProb) -> Vec<f64> {
-        let mut scores: Vec<f64> = self.probability.iter().scan(0.0, |state, prob| {
-            let (i, p) = prob.iter().enumerate()
-                .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).unwrap();
-            *state = *state + (p / bg.0[i]).ln();
-            Some(*state)
-        }).collect();
+        let mut scores: Vec<f64> = self
+            .probability
+            .iter()
+            .scan(0.0, |state, prob| {
+                let (i, p) = prob
+                    .iter()
+                    .enumerate()
+                    .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
+                    .unwrap();
+                *state = *state + (p / bg.0[i]).ln();
+                Some(*state)
+            })
+            .collect();
         let max = *scores.last().unwrap();
         scores.iter_mut().for_each(|x| *x = max - *x);
         scores
@@ -115,7 +141,7 @@ impl DNAMotif {
     fn look_ahead_search(
         &self,
         bg: &BackgroundProb,
-        remain_best: &Vec<f64>,  // best possible match score of suffixes
+        remain_best: &Vec<f64>, // best possible match score of suffixes
         seq: &[u8],
         start: usize,
         thres: f64,
@@ -130,7 +156,10 @@ impl DNAMotif {
                 b'G' | b'g' => (self.probability[cur_pos][2] / bg.0[2]).ln(),
                 b'T' | b't' => (self.probability[cur_pos][3] / bg.0[3]).ln(),
                 b'N' | b'n' => 0.0,
-                _ => panic!("invalid nucleotide: {}", String::from_utf8(vec![seq[cur_pos + start]]).unwrap()),
+                _ => panic!(
+                    "invalid nucleotide: {}",
+                    String::from_utf8(vec![seq[cur_pos + start]]).unwrap()
+                ),
             };
             cur_match += sc;
             let cur_best = cur_match + remain_best[cur_pos];
@@ -203,13 +232,7 @@ impl DNAMotifScanner {
     /// when they are not statistically significant under the motif score CDF. If
     /// strict p-value filtering is required, call `find` with `report_pvalue` set
     /// to `true` and filter returned hits by the reported log10 p-value.
-    pub fn find<'a>(
-        &'a self,
-        seq: &'a [u8],
-        pvalue: f64,
-        report_pvalue: bool,
-    ) -> MotifSites<'a>
-    {
+    pub fn find<'a>(&'a self, seq: &'a [u8], pvalue: f64, report_pvalue: bool) -> MotifSites<'a> {
         let thres = self.cdf.prob_inverse(1.0 - pvalue);
         MotifSites {
             motif: &self.motif,
@@ -245,52 +268,90 @@ impl ScoreCDF {
             step: f64,
         }
         impl ScoreGetter {
-            fn get_sc(&self, i: usize) -> f64 { (i as f64 + 0.5) * self.step + self.lowest }
+            fn get_sc(&self, i: usize) -> f64 {
+                (i as f64 + 0.5) * self.step + self.lowest
+            }
         }
 
         let precision = 1e-5;
-        let init = (vec![1.0], ScoreGetter { lowest: 0.0, step: 0.0 });
-        let (accum, getter) = motif.probability.iter().fold(init, |(accum, getter), probs| {
-            let normalized_probs: Vec<f64> = probs.iter().zip(bg.0.iter())
-                .map(|(p_fg, p_bg)| (p_fg / p_bg).ln()).collect();
-            let (min_prob, max_prob) = normalized_probs.iter()
-                .minmax().into_option().unwrap();
-            let lowest = getter.get_sc(
-                accum.iter().enumerate().skip_while(|(_, x)| **x == 0.0).next().unwrap().0
-            ) + min_prob;
-            let highest = getter.get_sc(
-                accum.iter().enumerate().rev().skip_while(|(_, x)| **x == 0.0).next().unwrap().0
-            ) + max_prob;
-            if lowest < highest {
-                let num_bins = ((highest - lowest) / precision).ceil().min(200000.0) as usize;
-                let step = (highest - lowest) / num_bins as f64;
-                let mut new_accum = vec![0.0; num_bins];
-                accum.into_iter().enumerate().for_each(|(i, v)| if v != 0.0 {
-                    let sc = getter.get_sc(i);
-                    normalized_probs.iter().zip(bg.0.iter()).for_each(|(p_norm, p_bg)| {
-                        let idx = (((sc + p_norm - lowest) / step).floor() as usize)
-                            .min(num_bins - 1);
-                        new_accum[idx] += v * p_bg;
+        let init = (
+            vec![1.0],
+            ScoreGetter {
+                lowest: 0.0,
+                step: 0.0,
+            },
+        );
+        let (accum, getter) = motif
+            .probability
+            .iter()
+            .fold(init, |(accum, getter), probs| {
+                let normalized_probs: Vec<f64> = probs
+                    .iter()
+                    .zip(bg.0.iter())
+                    .map(|(p_fg, p_bg)| (p_fg / p_bg).ln())
+                    .collect();
+                let (min_prob, max_prob) = normalized_probs.iter().minmax().into_option().unwrap();
+                let lowest = getter.get_sc(
+                    accum
+                        .iter()
+                        .enumerate()
+                        .skip_while(|(_, x)| **x == 0.0)
+                        .next()
+                        .unwrap()
+                        .0,
+                ) + min_prob;
+                let highest = getter.get_sc(
+                    accum
+                        .iter()
+                        .enumerate()
+                        .rev()
+                        .skip_while(|(_, x)| **x == 0.0)
+                        .next()
+                        .unwrap()
+                        .0,
+                ) + max_prob;
+                if lowest < highest {
+                    let num_bins = ((highest - lowest) / precision).ceil().min(200000.0) as usize;
+                    let step = (highest - lowest) / num_bins as f64;
+                    let mut new_accum = vec![0.0; num_bins];
+                    accum.into_iter().enumerate().for_each(|(i, v)| {
+                        if v != 0.0 {
+                            let sc = getter.get_sc(i);
+                            normalized_probs
+                                .iter()
+                                .zip(bg.0.iter())
+                                .for_each(|(p_norm, p_bg)| {
+                                    let idx = (((sc + p_norm - lowest) / step).floor() as usize)
+                                        .min(num_bins - 1);
+                                    new_accum[idx] += v * p_bg;
+                                });
+                        }
                     });
-                });
-                (new_accum, ScoreGetter { lowest, step })
-            } else {
-                (accum, getter)
-            }
-        });
+                    (new_accum, ScoreGetter { lowest, step })
+                } else {
+                    (accum, getter)
+                }
+            });
 
         // TODO: compress CDF
-        let cdf = accum.into_iter().scan(0.0, |state, x| {
-            *state += x;
-            Some(*state)
-        }).enumerate().map(|(i, x)| (getter.get_sc(i), x))
-            .chunk_by(|x| x.1).into_iter().flat_map(|(_, mut groups)| {
+        let cdf = accum
+            .into_iter()
+            .scan(0.0, |state, x| {
+                *state += x;
+                Some(*state)
+            })
+            .enumerate()
+            .map(|(i, x)| (getter.get_sc(i), x))
+            .chunk_by(|x| x.1)
+            .into_iter()
+            .flat_map(|(_, mut groups)| {
                 let a = groups.next().unwrap();
                 match groups.last() {
                     None => vec![a],
                     Some(b) => vec![a, b],
                 }
-            }).collect();
+            })
+            .collect();
         ScoreCDF(cdf)
     }
 
@@ -304,7 +365,8 @@ impl ScoreCDF {
         }
         let cdf = &self.0;
         let n = cdf.len();
-        let i = cdf.binary_search_by(|x| x.1.partial_cmp(&p).unwrap())
+        let i = cdf
+            .binary_search_by(|x| x.1.partial_cmp(&p).unwrap())
             .unwrap_or_else(|x| x);
         if i >= n {
             panic!("impossible");
@@ -315,7 +377,7 @@ impl ScoreCDF {
                 panic!("impossible");
             }
         } else {
-            let (ix_a, p_a) = cdf[i-1];
+            let (ix_a, p_a) = cdf[i - 1];
             let (ix_b, p_b) = cdf[i];
             let w1 = (p_b - p) / (p_b - p_a);
             let w2 = (p - p_a) / (p_b - p_a);
@@ -331,18 +393,22 @@ impl ScoreCDF {
             panic!("empty score CDF");
         }
         let upper_tail = match cdf.binary_search_by(|x| x.0.partial_cmp(&threshold).unwrap()) {
-            Ok(i) => 1.0 - if i == 0 { 0.0 } else { cdf[i-1].1 },
+            Ok(i) => 1.0 - if i == 0 { 0.0 } else { cdf[i - 1].1 },
             Err(0) => 1.0,
             Err(i) if i >= n => {
-                if n == 1 { 1.0 } else { 1.0 - cdf[n-2].1 }
-            },
+                if n == 1 {
+                    1.0
+                } else {
+                    1.0 - cdf[n - 2].1
+                }
+            }
             Err(i) => {
-                let (score_a, p_a) = cdf[i-1];
+                let (score_a, p_a) = cdf[i - 1];
                 let (score_b, p_b) = cdf[i];
                 let w1 = (score_b - threshold) / (score_b - score_a);
                 let w2 = (threshold - score_a) / (score_b - score_a);
                 1.0 - (w1 * p_a + w2 * p_b)
-            },
+            }
         };
         let upper_tail = upper_tail.clamp(0.0, 1.0);
         if upper_tail == 0.0 {
@@ -391,24 +457,55 @@ impl<'a> Iterator for MotifSites<'a> {
                 } else {
                     None
                 };
-                return Some(MotifScanResult { position, score, log10_p_value });
+                return Some(MotifScanResult {
+                    position,
+                    score,
+                    log10_p_value,
+                });
             }
         }
     }
 }
 
 pub fn parse_meme(content: &str) -> Vec<DNAMotif> {
-    content.split("MOTIF").skip(1).map(|s| {
-        let mut lines = s.lines();
-        let id = lines.next().unwrap().trim().to_string();
-        let mut iter = lines.skip_while(|x| !x.starts_with("letter-probability matrix"));
-        let n: usize = iter.next().unwrap().split("w=").last().unwrap()
-            .split("nsites=").next().unwrap().trim().parse().unwrap();
-        let pwm = iter.take(n).map(|x| x.trim().split_ascii_whitespace()
-            .map(|v| v.parse().unwrap()).collect::<Vec<_>>().try_into().unwrap()
-        ).collect();
-        DNAMotif { id, name: None, family: None, probability: pwm }
-    }).collect()
+    content
+        .split("MOTIF")
+        .skip(1)
+        .map(|s| {
+            let mut lines = s.lines();
+            let id = lines.next().unwrap().trim().to_string();
+            let mut iter = lines.skip_while(|x| !x.starts_with("letter-probability matrix"));
+            let n: usize = iter
+                .next()
+                .unwrap()
+                .split("w=")
+                .last()
+                .unwrap()
+                .split("nsites=")
+                .next()
+                .unwrap()
+                .trim()
+                .parse()
+                .unwrap();
+            let pwm = iter
+                .take(n)
+                .map(|x| {
+                    x.trim()
+                        .split_ascii_whitespace()
+                        .map(|v| v.parse().unwrap())
+                        .collect::<Vec<_>>()
+                        .try_into()
+                        .unwrap()
+                })
+                .collect();
+            DNAMotif {
+                id,
+                name: None,
+                family: None,
+                probability: pwm,
+            }
+        })
+        .collect()
 }
 
 #[cfg(test)]

@@ -18,18 +18,24 @@
 // if it's a PCR duplicate, it will be guaranteed to be the same at that end
 // but not at the 3' end.
 
-use noodles::{bam::Record, sam::{alignment::record::data::field::{Tag, Value}, Header}};
+use anyhow::{Context, Result, anyhow, bail};
 use bed_utils::bed::{BEDLike, Strand};
 use bed_utils::extsort::ExternalSorterBuilder;
-use std::collections::HashMap;
 use itertools::Itertools;
 use log::warn;
+use noodles::{
+    bam::Record,
+    sam::{
+        Header,
+        alignment::record::data::field::{Tag, Value},
+    },
+};
 use rayon::prelude::ParallelSliceMut;
-use anyhow::{Result, bail, anyhow, Context};
 use regex::Regex;
+use std::collections::HashMap;
 
-use crate::preprocessing::{Fragment, PairRead, SingleRead};
 use crate::preprocessing::bam::flagstat::AlignmentInfo;
+use crate::preprocessing::{Fragment, PairRead, SingleRead};
 
 // Library type    orientation   Vizualization according to first strand
 // FF_firststrand  matching      3' <==2==----<==1== 5'
@@ -56,8 +62,12 @@ use crate::preprocessing::bam::flagstat::AlignmentInfo;
 // RF_secondstrand outward       3' <==1==---------- 5'
 //                               5' ----------==2==> 3'
 #[derive(Eq, PartialEq, Debug, Hash)]
-pub enum Orientation { FR, FF, RR, RF }
-
+pub enum Orientation {
+    FR,
+    FF,
+    RR,
+    RF,
+}
 
 /// Where to extract the barcode information from the BAM records.
 #[derive(Debug)]
@@ -69,23 +79,29 @@ pub enum BarcodeLocation {
 impl BarcodeLocation {
     pub fn extract(&self, rec: &Record) -> Result<String> {
         match self {
-            BarcodeLocation::InData(tag) => match rec.data()
-                .get(tag).ok_or(anyhow!("No data: {}", std::str::from_utf8(tag.as_ref())?))??
-                {
-                    Value::String(barcode) => Ok(barcode.to_string()),
-                    _ => bail!("Not a String"),
-                },
+            BarcodeLocation::InData(tag) => match rec
+                .data()
+                .get(tag)
+                .ok_or(anyhow!("No data: {}", std::str::from_utf8(tag.as_ref())?))??
+            {
+                Value::String(barcode) => Ok(barcode.to_string()),
+                _ => bail!("Not a String"),
+            },
             BarcodeLocation::Regex(re) => {
                 let read_name = std::str::from_utf8(rec.name().context("No read name")?)?;
-                let mat = re.captures(read_name)
+                let mat = re
+                    .captures(read_name)
                     .and_then(|x| x.get(1))
-                    .ok_or(anyhow!("The regex must contain exactly one capturing group matching the barcode"))?
-                    .as_str().to_string();
+                    .ok_or(anyhow!(
+                        "The regex must contain exactly one capturing group matching the barcode"
+                    ))?
+                    .as_str()
+                    .to_string();
                 if mat.is_empty() {
                     warn!("regex match is empty for read name: {}", read_name);
                 }
                 Ok(mat)
-            },
+            }
         }
     }
 }
@@ -130,11 +146,10 @@ impl FingerPrint {
     }
 
     /// Extract the fingerprint from a paired-end BAM record.
-    pub fn from_paired_reads(
-        this: &AlignmentInfo,
-        other: &AlignmentInfo,
-    ) -> FingerPrint {
-        if this.umi != other.umi { panic!("UMI mismatch"); }
+    pub fn from_paired_reads(this: &AlignmentInfo, other: &AlignmentInfo) -> FingerPrint {
+        if this.umi != other.umi {
+            panic!("UMI mismatch");
+        }
 
         let this_flags = this.flags();
         let other_flags = other.flags();
@@ -153,7 +168,7 @@ impl FingerPrint {
             other.unclipped_start
         };
         let this_is_leftmost = if this_ref == other_ref {
-            if this_coord_5p < other_coord_5p { true } else { false }
+            this_coord_5p < other_coord_5p
         } else {
             this_ref < other_ref
         };
@@ -168,12 +183,24 @@ impl FingerPrint {
         }
         let orientation = if read1.3 == read2.3 {
             if read1.3 {
-                if read1.0.is_first_segment() { Orientation::RR } else { Orientation::FF }
+                if read1.0.is_first_segment() {
+                    Orientation::RR
+                } else {
+                    Orientation::FF
+                }
             } else {
-                if read1.0.is_first_segment() { Orientation::FF } else { Orientation::RR }
+                if read1.0.is_first_segment() {
+                    Orientation::FF
+                } else {
+                    Orientation::RR
+                }
             }
         } else {
-            if read1.3 { Orientation::RF } else { Orientation::FR }
+            if read1.3 {
+                Orientation::RF
+            } else {
+                Orientation::FR
+            }
         };
         FingerPrint::PairedRead {
             left_reference_id: read1.1,
@@ -203,23 +230,28 @@ where
     if let Some(tmp) = temp_dir {
         sorter = sorter.with_tmp_dir(tmp);
     }
-    let groups = sorter.build().unwrap()
-        .sort_by(reads, |a, b| a.barcode.cmp(&b.barcode)
-            .then_with(|| a.unclipped_start.cmp(&b.unclipped_start))
-            .then_with(|| a.unclipped_end.cmp(&b.unclipped_end))
-        ).unwrap()
+    let groups = sorter
+        .build()
+        .unwrap()
+        .sort_by(reads, |a, b| {
+            a.barcode
+                .cmp(&b.barcode)
+                .then_with(|| a.unclipped_start.cmp(&b.unclipped_start))
+                .then_with(|| a.unclipped_end.cmp(&b.unclipped_end))
+        })
+        .unwrap()
         .map(|x| x.unwrap())
         .chunk_by(|x| x.barcode.as_ref().unwrap().clone());
 
-    RecordGroups {is_paired, groups}
+    RecordGroups { is_paired, groups }
 }
 
 pub struct RecordGroups<I, F>
-    where
-        I: Iterator<Item = AlignmentInfo>,
-        F: FnMut(&AlignmentInfo) -> String,
+where
+    I: Iterator<Item = AlignmentInfo>,
+    F: FnMut(&AlignmentInfo) -> String,
 {
-    is_paired:  bool,
+    is_paired: bool,
     groups: itertools::ChunkBy<String, I, F>,
 }
 
@@ -228,58 +260,81 @@ where
     I: Iterator<Item = AlignmentInfo>,
     F: FnMut(&AlignmentInfo) -> String,
 {
-    pub fn into_fragments<'a>(&'a self, header: &'a Header) -> impl Iterator<Item = Vec<Fragment>> + 'a {
-        self.groups.into_iter().map(|(_, rec)| get_unique_fragments(rec, header, self.is_paired))
+    pub fn into_fragments<'a>(
+        &'a self,
+        header: &'a Header,
+    ) -> impl Iterator<Item = Vec<Fragment>> + 'a {
+        self.groups
+            .into_iter()
+            .map(|(_, rec)| get_unique_fragments(rec, header, self.is_paired))
     }
 }
 
-fn get_unique_fragments<I>(
-    reads: I,
-    header: &Header,
-    is_paired: bool,
-) -> Vec<Fragment>
+fn get_unique_fragments<I>(reads: I, header: &Header, is_paired: bool) -> Vec<Fragment>
 where
     I: Iterator<Item = AlignmentInfo>,
 {
     if is_paired {
-        let mut result: Vec<_> = rm_dup_pair(reads).flat_map(move |(rec1, rec2, c)| {
-            let ref_id1: usize = rec1.reference_sequence_id.try_into().unwrap();
-            let ref_id2: usize = rec2.reference_sequence_id.try_into().unwrap();
-            if ref_id1 != ref_id2 { return None; }
-            let rec1_5p = rec1.alignment_5p();
-            let rec2_5p = rec2.alignment_5p();
-            let (start, end) = if rec1_5p < rec2_5p {
-                (rec1_5p, rec2_5p)
-            } else {
-                (rec2_5p, rec1_5p)
-            };
-            Some(PairRead {
-                chrom: header.reference_sequences().get_index(ref_id1).unwrap().0.to_string(),
-                start: start as u64 - 1,
-                end: end as u64,
-                barcode: Some(rec1.barcode.as_ref().unwrap().clone()),
-                count: c.try_into().unwrap(),
-                strand: None,
-            }.into())
-        }).collect();
+        let mut result: Vec<_> = rm_dup_pair(reads)
+            .flat_map(move |(rec1, rec2, c)| {
+                let ref_id1: usize = rec1.reference_sequence_id.try_into().unwrap();
+                let ref_id2: usize = rec2.reference_sequence_id.try_into().unwrap();
+                if ref_id1 != ref_id2 {
+                    return None;
+                }
+                let rec1_5p = rec1.alignment_5p();
+                let rec2_5p = rec2.alignment_5p();
+                let (start, end) = if rec1_5p < rec2_5p {
+                    (rec1_5p, rec2_5p)
+                } else {
+                    (rec2_5p, rec1_5p)
+                };
+                Some(
+                    PairRead {
+                        chrom: header
+                            .reference_sequences()
+                            .get_index(ref_id1)
+                            .unwrap()
+                            .0
+                            .to_string(),
+                        start: start as u64 - 1,
+                        end: end as u64,
+                        barcode: Some(rec1.barcode.as_ref().unwrap().clone()),
+                        count: c.try_into().unwrap(),
+                        strand: None,
+                    }
+                    .into(),
+                )
+            })
+            .collect();
         result.par_sort_unstable_by(|a, b| BEDLike::compare(a, b));
         result
     } else {
-        rm_dup_single(reads).map(move |(r, c)| {
-            let ref_id: usize = r.reference_sequence_id.try_into().unwrap();
-            SingleRead {
-                chrom: header.reference_sequences().get_index(ref_id).unwrap().0.to_string(),
-                start: r.alignment_start as u64 - 1,
-                end: r.alignment_end as u64,
-                barcode: Some(r.barcode.as_ref().unwrap().clone()),
-                count: c.try_into().unwrap(),
-                strand: if r.flags().is_reverse_complemented() {
-                    Strand::Reverse
-                } else {
-                    Strand::Forward
-                },
-            }
-        }.into()).collect()
+        rm_dup_single(reads)
+            .map(move |(r, c)| {
+                {
+                    let ref_id: usize = r.reference_sequence_id.try_into().unwrap();
+                    SingleRead {
+                        chrom: header
+                            .reference_sequences()
+                            .get_index(ref_id)
+                            .unwrap()
+                            .0
+                            .to_string(),
+                        start: r.alignment_start as u64 - 1,
+                        end: r.alignment_end as u64,
+                        barcode: Some(r.barcode.as_ref().unwrap().clone()),
+                        count: c.try_into().unwrap(),
+                        strand: if r.flags().is_reverse_complemented() {
+                            Strand::Reverse
+                        } else {
+                            Strand::Forward
+                        },
+                    }
+                }
+                .into()
+            })
+            .collect()
     }
 }
 
@@ -293,14 +348,16 @@ where
         let score = read.sum_of_qual_scores;
         let key = FingerPrint::from_single_read(&read);
         match result.get_mut(&key) {
-            None => { result.insert(key, (read, score, 1)); },
+            None => {
+                result.insert(key, (read, score, 1));
+            }
             Some(val) => {
                 val.2 = val.2 + 1;
                 if val.1 < score {
                     val.0 = read;
                     val.1 = score;
                 }
-            },
+            }
         }
     });
     result.into_values().map(|x| (x.0, x.2))
@@ -316,36 +373,41 @@ where
     sorted_reads.par_sort_unstable_by(|a, b| a.name.cmp(&b.name));
 
     let mut result = HashMap::new();
-    sorted_reads.into_iter().fold(None, |state: Option<AlignmentInfo>, cur_rec| match state {
-        Some(prev_rec) => if prev_rec.name == cur_rec.name {
-            let (read1, read2) = if prev_rec.flags().is_first_segment() {
-                (prev_rec, cur_rec)
+    sorted_reads
+        .into_iter()
+        .fold(None, |state: Option<AlignmentInfo>, cur_rec| {
+            if let Some(prev_rec) = state
+                && prev_rec.name == cur_rec.name
+            {
+                let (read1, read2) = if prev_rec.flags().is_first_segment() {
+                    (prev_rec, cur_rec)
+                } else {
+                    (cur_rec, prev_rec)
+                };
+                let score1 = read1.sum_of_qual_scores;
+                let score2 = read2.sum_of_qual_scores;
+                let key = FingerPrint::from_paired_reads(&read1, &read2);
+                match result.get_mut(&key) {
+                    None => {
+                        result.insert(key, (read1, score1, read2, score2, 1));
+                    }
+                    Some(val) => {
+                        val.4 = val.4 + 1;
+                        if val.1 < score1 {
+                            val.0 = read1;
+                            val.1 = score1;
+                        }
+                        if val.3 < score2 {
+                            val.2 = read2;
+                            val.3 = score2;
+                        }
+                    }
+                }
+                None
             } else {
-                (cur_rec, prev_rec)
-            };
-            let score1 = read1.sum_of_qual_scores;
-            let score2 = read2.sum_of_qual_scores;
-            let key = FingerPrint::from_paired_reads(&read1, &read2);
-            match result.get_mut(&key) {
-                None => { result.insert(key, (read1, score1, read2, score2, 1)); },
-                Some(val) => {
-                    val.4 = val.4 + 1;
-                    if val.1 < score1 {
-                        val.0 = read1;
-                        val.1 = score1;
-                    }
-                    if val.3 < score2 {
-                        val.2 = read2;
-                        val.3 = score2;
-                    }
-                },
+                Some(cur_rec)
             }
-            None
-        } else {
-            Some(cur_rec)
-        },
-        None => Some(cur_rec),
-    });
-    
+        });
+
     result.into_values().map(|x| (x.0, x.2, x.4))
 }

@@ -1,14 +1,15 @@
-use super::counter::{CountingStrategy, FeatureCounter, GeneCount, RegionCounter, TranscriptCount};
 use super::ValueType;
+use super::counter::{CountingStrategy, FeatureCounter, GeneCount, RegionCounter, TranscriptCount};
 use crate::feature_count::SnapData;
 use crate::genome::{Promoters, Transcript};
 use crate::preprocessing::SummaryType;
 
 use anndata::ArrayElemOp;
-use anndata::{data::DataFrameIndex, AnnDataOp, ArrayData};
-use anyhow::{bail, Result};
-use bed_utils::bed::{map::GIntervalIndexSet, BEDLike};
+use anndata::{AnnDataOp, ArrayData, data::DataFrameIndex};
+use anyhow::{Result, bail};
+use bed_utils::bed::{BEDLike, map::GIntervalIndexSet};
 use indicatif::{ProgressIterator, ProgressStyle};
+use itertools::process_results;
 use polars::prelude::{Column, DataFrame};
 
 /// Create cell by bin matrix.
@@ -45,7 +46,7 @@ where
     )
     .unwrap();
 
-    let data_iter: Box<dyn ExactSizeIterator<Item = ArrayData>>;
+    let data_iter: Box<dyn ExactSizeIterator<Item = Result<ArrayData>>>;
     let feature_names: DataFrameIndex;
 
     if let Ok(mut fragments) = adata.get_fragment_iter(chunk_size) {
@@ -64,7 +65,11 @@ where
         }
 
         feature_names = fragments.get_gindex().to_index().into();
-        data_iter = Box::new(fragments.into_array_iter().map(|x| ArrayData::from(x.0)));
+        data_iter = Box::new(
+            fragments
+                .into_array_iter()
+                .map(|x| x.map(|x| ArrayData::from(x.0))),
+        );
     } else if let Ok(mut values) = adata.get_base_iter(chunk_size) {
         values = values.with_resolution(bin_size);
 
@@ -76,7 +81,7 @@ where
         data_iter = Box::new(
             values
                 .into_array_iter(val_type, summary_type)
-                .map(|x| ArrayData::from(x.0)),
+                .map(|x| x.map(|x| ArrayData::from(x.0))),
         );
     } else {
         bail!("No fragment or base data found in the anndata object");
@@ -86,12 +91,12 @@ where
     let data_iter = data_iter.progress_with_style(style);
     if let Some(adata_out) = out {
         adata_out.set_n_vars(n_feat)?;
-        adata_out.set_x_from_iter(data_iter)?;
-        adata_out.set_obs_names(adata.obs_names())?;
+        process_results(data_iter, |it| adata_out.set_x_from_iter(it))??;
+        adata_out.set_obs_names(adata.obs_names()?)?;
         adata_out.set_var_names(feature_names)?;
     } else {
         adata.set_n_vars(n_feat)?;
-        adata.set_x_from_iter(data_iter)?;
+        process_results(data_iter, |it| adata.set_x_from_iter(it))??;
         adata.set_var_names(feature_names)?;
     }
     Ok(())
@@ -121,13 +126,13 @@ where
     .unwrap();
     let regions: GIntervalIndexSet = peaks.collect();
 
-    let data_iter: Box<dyn ExactSizeIterator<Item = ArrayData>>;
+    let data_iter: Box<dyn ExactSizeIterator<Item = Result<ArrayData>>>;
     let feature_names: Vec<String>;
 
     // Use data matrix stored in .X
     if use_x {
         let is_floating = adata
-            .x()
+            .x()?
             .dtype()
             .unwrap()
             .scalar_type()
@@ -140,7 +145,7 @@ where
                 adata
                     .read_chrom_values(chunk_size)?
                     .aggregate_by(counter)
-                    .map(|x| x.0.into()),
+                    .map(|x| x.map(|x| x.0.into())),
             )
         } else {
             let counter: RegionCounter<u32> = RegionCounter::new(&regions);
@@ -149,7 +154,7 @@ where
                 adata
                     .read_chrom_values(chunk_size)?
                     .aggregate_by(counter)
-                    .map(|x| x.0.into()),
+                    .map(|x| x.map(|x| x.0.into())),
             )
         };
     } else if let Ok(mut fragments) = adata.get_fragment_iter(chunk_size) {
@@ -165,7 +170,7 @@ where
         data_iter = Box::new(
             fragments
                 .into_aggregated_array_iter(counter)
-                .map(|x| x.0.into()),
+                .map(|x| x.map(|x| x.0.into())),
         );
     } else if let Ok(values) = adata.get_base_iter(chunk_size) {
         let counter = RegionCounter::new(&regions);
@@ -173,7 +178,7 @@ where
         data_iter = Box::new(
             values
                 .into_aggregated_array_iter(counter, val_type, summary_type)
-                .map(|x| x.0.into()),
+                .map(|x| x.map(|x| x.0.into())),
         );
     } else {
         bail!("No fragment data found in the anndata object");
@@ -183,12 +188,12 @@ where
     let data_iter = data_iter.progress_with_style(style);
     if let Some(adata_out) = out {
         adata_out.set_n_vars(n_feat)?;
-        adata_out.set_x_from_iter(data_iter)?;
-        adata_out.set_obs_names(adata.obs_names())?;
+        process_results(data_iter, |it| adata_out.set_x_from_iter(it))??;
+        adata_out.set_obs_names(adata.obs_names()?)?;
         adata_out.set_var_names(feature_names.into())?;
     } else {
         adata.set_n_vars(n_feat)?;
-        adata.set_x_from_iter(data_iter)?;
+        process_results(data_iter, |it| adata.set_x_from_iter(it))??;
         adata.set_var_names(feature_names.into())?;
     }
 
@@ -215,7 +220,7 @@ where
 {
     let promoters = Promoters::new(transcripts, upstream, downstream, include_gene_body);
     let transcript_counter = TranscriptCount::new(&promoters);
-    let data: Box<dyn ExactSizeIterator<Item = ArrayData>>;
+    let data: Box<dyn ExactSizeIterator<Item = Result<ArrayData>>>;
     let ids: Vec<String>;
     let gene_names: Option<Vec<String>> = if id_type == "transcript" {
         Some(
@@ -237,7 +242,7 @@ where
                     adata
                         .read_chrom_values(chunk_size)?
                         .aggregate_by(transcript_counter)
-                        .map(|x| x.0.into()),
+                        .map(|x| x.map(|x| x.0.into())),
                 );
             }
             "gene" => {
@@ -247,7 +252,7 @@ where
                     adata
                         .read_chrom_values(chunk_size)?
                         .aggregate_by(gene_counter)
-                        .map(|x| x.0.into()),
+                        .map(|x| x.map(|x| x.0.into())),
                 );
             }
             _ => panic!("id_type must be 'transcript' or 'gene'"),
@@ -269,7 +274,7 @@ where
                 data = Box::new(
                     fragments
                         .into_aggregated_array_iter(transcript_counter)
-                        .map(|x| x.0.into()),
+                        .map(|x| x.map(|x| x.0.into())),
                 );
             }
             "gene" => {
@@ -278,7 +283,7 @@ where
                 data = Box::new(
                     fragments
                         .into_aggregated_array_iter(gene_counter)
-                        .map(|x| x.0.into()),
+                        .map(|x| x.map(|x| x.0.into())),
                 )
             }
             _ => panic!("id_type must be 'transcript' or 'gene'"),
@@ -286,8 +291,8 @@ where
     }
 
     if let Some(adata_out) = out {
-        adata_out.set_x_from_iter(data)?;
-        adata_out.set_obs_names(adata.obs_names())?;
+        process_results(data, |it| adata_out.set_x_from_iter(it))??;
+        adata_out.set_obs_names(adata.obs_names()?)?;
         adata_out.set_var_names(ids.into())?;
         if let Some(gene_names) = gene_names {
             adata_out.set_var(DataFrame::new_infer_height(vec![Column::new(
@@ -296,7 +301,7 @@ where
             )])?)?;
         }
     } else {
-        adata.set_x_from_iter(data)?;
+        process_results(data, |it| adata.set_x_from_iter(it))??;
         adata.set_var_names(ids.into())?;
         if let Some(gene_names) = gene_names {
             adata.set_var(DataFrame::new_infer_height(vec![Column::new(

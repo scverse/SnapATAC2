@@ -1,11 +1,11 @@
 use anyhow::bail;
-use bed_utils::bed::map::GIntervalIndexSet;
 use bed_utils::bed::BEDLike;
+use bed_utils::bed::map::GIntervalIndexSet;
 use indexmap::map::IndexMap;
 use itertools::Itertools;
 use num::{
-    traits::{NumAssignOps, NumCast, ToPrimitive},
     Num,
+    traits::{NumAssignOps, NumCast, ToPrimitive},
 };
 use std::{collections::BTreeMap, fmt::Debug};
 
@@ -30,7 +30,9 @@ impl TryFrom<&str> for CountingStrategy {
             "insertion" => Ok(CountingStrategy::Insertion),
             "fragment" => Ok(CountingStrategy::Fragment),
             "paired-insertion" => Ok(CountingStrategy::PIC),
-            _ => bail!("Counting strategy must be one of 'insertion', 'fragment', or 'paired-insertion'"),
+            _ => bail!(
+                "Counting strategy must be one of 'insertion', 'fragment', or 'paired-insertion'"
+            ),
         }
     }
 }
@@ -153,8 +155,7 @@ impl<V: Num + NumCast + NumAssignOps + Copy> FeatureCounter for RegionCounter<'_
     }
 
     fn get_values_and_counts(&self) -> impl Iterator<Item = (usize, (Self::Value, usize))> {
-        self.values
-            .iter().map(|(k, v)| (*k, (v.0, v.1)))
+        self.values.iter().map(|(k, v)| (*k, (v.0, v.1)))
     }
 }
 

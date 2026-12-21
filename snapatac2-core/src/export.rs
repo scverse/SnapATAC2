@@ -5,15 +5,15 @@ use crate::{
     utils::{self, Compression},
 };
 
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{Context, Result, bail, ensure};
 use bed_utils::bed::MergeBed;
 use bed_utils::extsort::ExternalChunk;
 use bed_utils::{
-    bed::{map::GIntervalMap, BEDLike, BedGraph},
+    bed::{BEDLike, BedGraph, map::GIntervalMap},
     extsort::ExternalSorterBuilder,
 };
 use bigtools::BigWigWrite;
-use indicatif::{style::ProgressStyle, ParallelProgressIterator, ProgressIterator};
+use indicatif::{ParallelProgressIterator, ProgressIterator, style::ProgressStyle};
 use itertools::Itertools;
 use log::info;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
@@ -59,7 +59,7 @@ pub trait Exporter: SnapData {
         compression: Option<Compression>,
         compression_level: Option<u32>,
     ) -> Result<HashMap<String, PathBuf>> {
-        ensure!(self.n_obs() == group_by.len(), "lengths differ");
+        ensure!(self.n_obs()? == group_by.len(), "lengths differ");
         let mut groups: HashSet<&str> = group_by.iter().map(|x| *x).unique().collect();
         if let Some(select) = selections {
             groups.retain(|x| select.contains(x));
@@ -94,7 +94,7 @@ pub trait Exporter: SnapData {
             .into_fragment_groups(|i| group_by[i])
             .progress_with_style(style)
             .try_for_each(|group| {
-                group.into_par_iter().try_for_each(|(k, frags)| {
+                group?.into_par_iter().try_for_each(|(k, frags)| {
                     if let Some((_, fl)) = files.get(k) {
                         let mut fl = fl.lock().unwrap();
                         frags.into_iter().try_for_each(|(i, mut f)| {
@@ -123,7 +123,7 @@ pub trait Exporter: SnapData {
         dir: P,
         prefix: &str,
     ) -> Result<HashMap<String, ExternalChunk<Fragment>>> {
-        ensure!(self.n_obs() == group_by.len(), "lengths differ");
+        ensure!(self.n_obs()? == group_by.len(), "lengths differ");
         let mut groups: HashSet<&str> = group_by.iter().map(|x| *x).unique().collect();
         if let Some(select) = selections {
             groups.retain(|x| select.contains(x));
@@ -166,7 +166,7 @@ pub trait Exporter: SnapData {
             .into_fragment_groups(|i| group_by[i])
             .progress_with_style(style)
             .try_for_each(|group| {
-                group.into_par_iter().try_for_each(|(k, frags)| {
+                group?.into_par_iter().try_for_each(|(k, frags)| {
                     if let Some(fl) = files.get(k) {
                         let mut fl = fl.lock().unwrap();
                         frags.into_iter().try_for_each(|(i, mut f)| {

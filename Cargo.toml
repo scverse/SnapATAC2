@@ -19,12 +19,9 @@ snapatac2-core = { path = "snapatac2-core" }
 
 [dependencies]
 snapatac2-core = { workspace = true }
-#anndata = "0.6.2"
-anndata = { git = "https://github.com/kaizhang/anndata-rs.git", rev = "e48e284982cd1f1eade29dd20da5d684c90ded1c"}
-#anndata-hdf5 = "0.5.2"
-anndata-hdf5 = { git = "https://github.com/kaizhang/anndata-rs.git", rev = "e48e284982cd1f1eade29dd20da5d684c90ded1c"}
-#pyanndata = "0.6"
-pyanndata = { git = "https://github.com/kaizhang/anndata-rs.git", rev = "e48e284982cd1f1eade29dd20da5d684c90ded1c"}
+anndata = "0.11.0"
+anndata-hdf5 = "0.7.1"
+pyanndata = "0.9.1"
 anyhow = "1.0"
 bed-utils = "0.11"
 flate2 = "1.0"
@@ -35,8 +32,7 @@ log = "0.4"
 noodles = { version = "0.104", features = ["bam", "sam"] }
 numpy = "0.29"
 num = "0.4"
-nalgebra-sparse = "0.11"
-nalgebra = "0.34"
+sprs = "0.11"
 ndarray = "0.17"
 polars = { version = "0.55", features = ["ndarray", "dtype-categorical"] }
 pyo3-log = "0.13"

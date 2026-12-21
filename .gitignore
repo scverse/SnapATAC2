@@ -7,13 +7,13 @@ build
 *.so
 
 # Rust
-target
-Cargo.lock
+/target/
+/Cargo.lock
 
 # Python
 __pycache__/
-*.egg-info/
-*.egg
+/.venv/
+/uv.lock
 
 # Sphinx documentation
 _build

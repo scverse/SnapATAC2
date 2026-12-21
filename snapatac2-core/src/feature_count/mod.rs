@@ -6,10 +6,10 @@ mod matrix;
 use std::str::FromStr;
 
 use anndata::{
-    data::DynCsrMatrix, AnnData, AnnDataOp, AnnDataSet, ArrayElemOp, AxisArraysOp, Backend,
-    ElemCollectionOp,
+    AnnData, AnnDataOp, AnnDataSet, ArrayElemOp, AxisArraysOp, Backend, ElemCollectionOp,
+    data::DynIndSparseMatrix,
 };
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use bed_utils::bed::GenomicRange;
 pub use counter::{CountingStrategy, FeatureCounter};
 pub use data_iter::{
@@ -42,30 +42,31 @@ pub trait SnapData: AnnDataOp {
     fn get_base_iter(
         &self,
         chunk_size: usize,
-    ) -> Result<BaseData<impl ExactSizeIterator<Item = (DynCsrMatrix, usize, usize)>>>;
+    ) -> Result<BaseData<impl ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>>>>;
 
     /// Read counts stored in the `X` matrix.
     fn read_chrom_values(
         &self,
         chunk_size: usize,
-    ) -> Result<ChromValueIter<<<Self as AnnDataOp>::X as ArrayElemOp>::ArrayIter<DynCsrMatrix>>>
-    {
+    ) -> Result<
+        ChromValueIter<impl ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>>>,
+    > {
         let regions = self
-            .var_names()
+            .var_names()?
             .into_vec()
             .into_iter()
             .map(|x| GenomicRange::from_str(x.as_str()).unwrap())
             .collect();
         Ok(ChromValueIter {
             regions,
-            iter: self.x().iter(chunk_size),
-            length: div_ceil(self.n_obs(), chunk_size),
+            iter: self.x()?.chunks(chunk_size)?.context("'X' is empty")?,
+            length: div_ceil(self.n_obs()?, chunk_size),
         })
     }
 
     fn read_chrom_sizes(&self) -> Result<ChromSizes> {
         let df = self
-            .uns()
+            .uns()?
             .get_item::<DataFrame>("reference_sequences")?
             .context("key 'reference_sequences' is not present in the '.uns'")?;
         let chrs = df.column("reference_seq_name").unwrap().str()?;
@@ -86,11 +87,11 @@ pub trait SnapData: AnnDataOp {
 
 impl<B: Backend> SnapData for AnnData<B> {
     fn get_fragment_iter(&self, chunk_size: usize) -> Result<FragmentData> {
-        let obsm = self.obsm();
+        let obsm = self.obsm()?;
         let matrices: CompressedFragmentIter =
-            if let Some(insertion) = obsm.get_item_iter(FRAGMENT_SINGLE, chunk_size) {
+            if let Some(insertion) = obsm.get_item_iter(FRAGMENT_SINGLE, chunk_size)? {
                 CompressedFragmentIter::FragmentSingle(Box::new(insertion))
-            } else if let Some(fragment) = obsm.get_item_iter(FRAGMENT_PAIRED, chunk_size) {
+            } else if let Some(fragment) = obsm.get_item_iter(FRAGMENT_PAIRED, chunk_size)? {
                 CompressedFragmentIter::FragmentPaired(Box::new(fragment))
             } else {
                 bail!(
@@ -105,9 +106,10 @@ impl<B: Backend> SnapData for AnnData<B> {
     fn get_base_iter(
         &self,
         chunk_size: usize,
-    ) -> Result<BaseData<impl ExactSizeIterator<Item = (DynCsrMatrix, usize, usize)>>> {
-        let obsm = self.obsm();
-        if let Some(data) = obsm.get_item_iter(BASE_VALUE, chunk_size) {
+    ) -> Result<BaseData<impl ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>>>>
+    {
+        let obsm = self.obsm()?;
+        if let Some(data) = obsm.get_item_iter(BASE_VALUE, chunk_size)? {
             Ok(BaseData::new(self.read_chrom_sizes()?, data))
         } else {
             bail!("key '_values' is not present in the '.obsm'")
@@ -117,12 +119,12 @@ impl<B: Backend> SnapData for AnnData<B> {
 
 impl<B: Backend> SnapData for AnnDataSet<B> {
     fn get_fragment_iter(&self, chunk_size: usize) -> Result<FragmentData> {
-        let adatas = self.adatas().inner();
+        let adatas = self.adatas().inner()?;
         let obsm = adatas.get_obsm();
         let matrices: CompressedFragmentIter =
-            if let Some(insertion) = obsm.get_item_iter(FRAGMENT_SINGLE, chunk_size) {
+            if let Some(insertion) = obsm.get_item_iter(FRAGMENT_SINGLE, chunk_size)? {
                 CompressedFragmentIter::FragmentSingle(Box::new(insertion))
-            } else if let Some(fragment) = obsm.get_item_iter(FRAGMENT_PAIRED, chunk_size) {
+            } else if let Some(fragment) = obsm.get_item_iter(FRAGMENT_PAIRED, chunk_size)? {
                 CompressedFragmentIter::FragmentPaired(Box::new(fragment))
             } else {
                 bail!(
@@ -137,9 +139,10 @@ impl<B: Backend> SnapData for AnnDataSet<B> {
     fn get_base_iter(
         &self,
         chunk_size: usize,
-    ) -> Result<BaseData<impl ExactSizeIterator<Item = (DynCsrMatrix, usize, usize)>>> {
-        let obsm = self.obsm();
-        if let Some(data) = obsm.get_item_iter(BASE_VALUE, chunk_size) {
+    ) -> Result<BaseData<impl ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>>>>
+    {
+        let obsm = self.obsm()?;
+        if let Some(data) = obsm.get_item_iter(BASE_VALUE, chunk_size)? {
             Ok(BaseData::new(self.read_chrom_sizes()?, data))
         } else {
             bail!("key '_values' is not present in the '.obsm'")

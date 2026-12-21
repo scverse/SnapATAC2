@@ -1,13 +1,13 @@
-use std::{
-    io::{self, BufRead, BufReader, Read},
-    num::NonZeroUsize,
-};
 use bstr::BString;
 use byteorder::{LittleEndian, ReadBytesExt};
 use noodles::sam;
 use noodles::sam::header::{
-    record::value::{map::ReferenceSequence, Map},
     ReferenceSequences,
+    record::value::{Map, map::ReferenceSequence},
+};
+use std::{
+    io::{self, BufRead, BufReader, Read},
+    num::NonZeroUsize,
 };
 
 static MAGIC_NUMBER: &[u8] = b"BAM\x01";
@@ -56,10 +56,12 @@ where
                 // Replace VN field if it exists
                 fields[1] = "VN:1.0";
             }
-            parser.parse_partial(fields.join("\t").as_bytes())
+            parser
+                .parse_partial(fields.join("\t").as_bytes())
                 .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
         } else {
-            parser.parse_partial(&buf)
+            parser
+                .parse_partial(&buf)
                 .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
         }
 

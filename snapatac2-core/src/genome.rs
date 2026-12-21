@@ -18,11 +18,11 @@
 //!
 //! The module aims to provide a comprehensive, efficient, and flexible way to handle and manipulate
 //! genomic feature counts in Rust.
-use anyhow::{bail, Context, Result};
-use bed_utils::bed::map::GIntervalIndexSet;
+use anyhow::{Context, Result, bail};
 use bed_utils::bed::GenomicRange;
-use indexmap::map::IndexMap;
+use bed_utils::bed::map::GIntervalIndexSet;
 use indexmap::IndexSet;
+use indexmap::map::IndexMap;
 use noodles::gff::feature::record::Strand;
 use noodles::{core::Position, gff, gtf};
 use polars::frame::DataFrame;
@@ -74,7 +74,10 @@ impl Transcript {
         }
     }
 
-    fn from_record<R: gff::feature::Record + Debug>(record: &R, options: &TranscriptParserOptions) -> Result<Self> {
+    fn from_record<R: gff::feature::Record + Debug>(
+        record: &R,
+        options: &TranscriptParserOptions,
+    ) -> Result<Self> {
         if record.ty() != "transcript" {
             bail!("record is not a transcript");
         }
@@ -85,8 +88,11 @@ impl Transcript {
         let get_attr = |key: &str| -> String {
             attributes
                 .get(key.as_bytes())
-                .expect(&format!("failed to find '{}' in record: {:?}", key, record)).unwrap()
-                .as_string().unwrap().to_string()
+                .expect(&format!("failed to find '{}' in record: {:?}", key, record))
+                .unwrap()
+                .as_string()
+                .unwrap()
+                .to_string()
         };
         let get_attr_maybe = |key: &str| -> Option<String> {
             attributes

@@ -10,46 +10,46 @@ use snapatac2_core::motif;
 
 /** Represent a DNA motif as a position weight matrix.
 
-    Use this class when a Python workflow needs to scan DNA sequences or test
-    motif enrichment from an explicit PWM. The PWM must have one row per motif
-    position and exactly four columns in A/C/G/T order. Rows are normalized to
-    probabilities during construction.
+   Use this class when a Python workflow needs to scan DNA sequences or test
+   motif enrichment from an explicit PWM. The PWM must have one row per motif
+   position and exactly four columns in A/C/G/T order. Rows are normalized to
+   probabilities during construction.
 
-    Anti-Patterns
-    -------------
-    - Do NOT pass columns in alphabetical ambiguity-code order or any order other
-      than A/C/G/T.
-    - Do NOT pass log-odds scores to `pwm`; pass nonnegative weights or
-      probabilities that can be normalized row by row.
-    - Do NOT use this object directly for scanning. Create a scanner with
-      `with_nucl_prob` first.
+   Anti-Patterns
+   -------------
+   - Do NOT pass columns in alphabetical ambiguity-code order or any order other
+     than A/C/G/T.
+   - Do NOT pass log-odds scores to `pwm`; pass nonnegative weights or
+     probabilities that can be normalized row by row.
+   - Do NOT use this object directly for scanning. Create a scanner with
+     `with_nucl_prob` first.
 
 
-    Parameters
-    ----------
-    id
-        Unique identifier of the motif.
-    pwm
-        Position weight matrix as a 2D numpy array of shape `(length, 4)`.
+   Parameters
+   ----------
+   id
+       Unique identifier of the motif.
+   pwm
+       Position weight matrix as a 2D numpy array of shape `(length, 4)`.
 
-    See Also
-    --------
-    read_motifs
+   See Also
+   --------
+   read_motifs
 
-    Examples
-    --------
-    >>> import numpy as np
-    >>> import snapatac2 as snap
-    >>> motif = snap.PyDNAMotif(
-    ...     "example",
-    ...     np.array([
-    ...         [0.9, 0.05, 0.03, 0.02],
-    ...         [0.1, 0.8, 0.05, 0.05],
-    ...     ]),
-    ... )
-    >>> scanner = motif.with_nucl_prob()
-    >>> scanner.exist("ACGTACGT", pvalue=1e-5)
- */
+   Examples
+   --------
+   >>> import numpy as np
+   >>> import snapatac2 as snap
+   >>> motif = snap.PyDNAMotif(
+   ...     "example",
+   ...     np.array([
+   ...         [0.9, 0.05, 0.03, 0.02],
+   ...         [0.1, 0.8, 0.05, 0.05],
+   ...     ]),
+   ... )
+   >>> scanner = motif.with_nucl_prob()
+   >>> scanner.exist("ACGTACGT", pvalue=1e-5)
+*/
 #[pyclass(from_py_object)]
 #[repr(transparent)]
 #[derive(Clone)]
@@ -189,20 +189,20 @@ impl PyDNAMotif {
 
 /** Scan DNA sequences with a motif-specific scanner.
 
-    Use this object to find motif hits, test whether a motif exists in one or
-    more sequences, or construct a motif enrichment test from background
-    sequences. Create it from `PyDNAMotif.with_nucl_prob`.
+   Use this object to find motif hits, test whether a motif exists in one or
+   more sequences, or construct a motif enrichment test from background
+   sequences. Create it from `PyDNAMotif.with_nucl_prob`.
 
-    Anti-Patterns
-    -------------
-    - Do NOT instantiate this class directly; create it from a `PyDNAMotif`.
-    - Do NOT assume `find` checks reverse complements. Use `exist(..., rc=True)`
-      or `exists(..., rc=True)` when reverse-complement matching is required.
+   Anti-Patterns
+   -------------
+   - Do NOT instantiate this class directly; create it from a `PyDNAMotif`.
+   - Do NOT assume `find` checks reverse complements. Use `exist(..., rc=True)`
+     or `exists(..., rc=True)` when reverse-complement matching is required.
 
-    See Also
-    --------
-    PyDNAMotif.with_nucl_prob
- */
+   See Also
+   --------
+   PyDNAMotif.with_nucl_prob
+*/
 #[pyclass(from_py_object)]
 #[repr(transparent)]
 #[derive(Clone)]
@@ -268,12 +268,7 @@ impl PyDNAMotifScanner {
     /// --------
     /// >>> hits = scanner.find("ACGTACGT", pvalue=1e-5, report_pvalue=True)
     #[pyo3(signature = (seq, pvalue=1e-5, report_pvalue=false))]
-    fn find(
-        &self,
-        seq: &str,
-        pvalue: f64,
-        report_pvalue: bool,
-    ) -> Vec<(usize, f64, Option<f64>)> {
+    fn find(&self, seq: &str, pvalue: f64, report_pvalue: bool) -> Vec<(usize, f64, Option<f64>)> {
         self.0
             .find(seq.as_bytes(), pvalue, report_pvalue)
             .map(|x| (x.position, x.score, x.log10_p_value))
@@ -411,26 +406,26 @@ fn rev_compl(dna: &str) -> String {
 
 /* Test motif enrichment in target sequences against a background set.
 
-   Use this object after creating a scanner and calling `with_background`. The
-   test compares motif occurrence in target sequences against occurrence in the
-   stored background sequences and returns `(log2_fold_change, p_value)`.
+  Use this object after creating a scanner and calling `with_background`. The
+  test compares motif occurrence in target sequences against occurrence in the
+  stored background sequences and returns `(log2_fold_change, p_value)`.
 
-   Anti-Patterns
-   -------------
-   - Do NOT instantiate this class directly; create it with
-     `PyDNAMotifScanner.with_background`.
-   - Do NOT interpret the p-value without checking the direction and magnitude
-     of `log2_fold_change`.
+  Anti-Patterns
+  -------------
+  - Do NOT instantiate this class directly; create it with
+    `PyDNAMotifScanner.with_background`.
+  - Do NOT interpret the p-value without checking the direction and magnitude
+    of `log2_fold_change`.
 
-   Examples
-   --------
-   >>> import snapatac2 as snap
-   >>> motifs = snap.read_motifs("motifs.meme")
-   >>> background_seqs = ["AAACGTTCC", "TTGCCAATACC"]
-   >>> target_seqs = ["ACGTAGCTAG", "CGTACGTAGC"]
-   >>> motif_test = motifs[0].with_nucl_prob().with_background(background_seqs)
-   >>> log_fc, pval = motif_test.test(target_seqs)
- */
+  Examples
+  --------
+  >>> import snapatac2 as snap
+  >>> motifs = snap.read_motifs("motifs.meme")
+  >>> background_seqs = ["AAACGTTCC", "TTGCCAATACC"]
+  >>> target_seqs = ["ACGTAGCTAG", "CGTACGTAGC"]
+  >>> motif_test = motifs[0].with_nucl_prob().with_background(background_seqs)
+  >>> log_fc, pval = motif_test.test(target_seqs)
+*/
 #[pyclass]
 pub struct PyDNAMotifTest {
     scanner: PyDNAMotifScanner,

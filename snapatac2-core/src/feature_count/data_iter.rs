@@ -2,14 +2,13 @@ use crate::feature_count::{CountingStrategy, FeatureCounter};
 use crate::genome::{ChromSizes, GenomeBaseIndex};
 use crate::preprocessing::{Fragment, PairRead, SingleRead, SummaryType};
 
+use crate::utils::{CsrMatrix, csr_from_rows};
+use anndata::ArrayData;
 use anndata::backend::{DataType, ScalarType};
-use anndata::data::{ArrayConvert, DynCsrMatrix, Element};
-use anndata::{
-    data::{utils::to_csr_data, CsrNonCanonical},
-    ArrayData,
-};
+use anndata::data::{ArrayConvert, CsrNonCanonical, DynArray, DynIndSparseMatrix, Element};
+use anyhow::{Result, bail};
 use bed_utils::bed::{BEDLike, BedGraph, GenomicRange, Strand};
-use nalgebra_sparse::CsrMatrix;
+use ndarray::Array1;
 use num::rational::Ratio;
 use num::traits::{FromPrimitive, One, Zero};
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
@@ -24,28 +23,33 @@ use std::{
 /// index. The matrix contains fragment information, where the row indices correspond to different cells
 /// and the column indices correspond to genomic positions.
 pub enum CompressedFragmentIter {
-    FragmentSingle(Box<dyn Sync + ExactSizeIterator<Item = (CsrNonCanonical<i32>, usize, usize)>>),
-    FragmentPaired(Box<dyn Sync + ExactSizeIterator<Item = (CsrNonCanonical<u32>, usize, usize)>>),
+    FragmentSingle(
+        Box<dyn Sync + ExactSizeIterator<Item = Result<(CsrNonCanonical<i32>, usize, usize)>>>,
+    ),
+    FragmentPaired(
+        Box<dyn Sync + ExactSizeIterator<Item = Result<(CsrNonCanonical<u32>, usize, usize)>>>,
+    ),
 }
 
 /// Helper function to convert single-end fragment data to raw fragments.
 fn single_to_fragments(
     index: GenomeBaseIndex,
     exclude_chroms: HashSet<String>,
-    data_iter: impl ExactSizeIterator<Item = (CsrNonCanonical<i32>, usize, usize)>,
-) -> impl ExactSizeIterator<Item = (Vec<Vec<Fragment>>, usize, usize)> {
-    data_iter.map(move |(mat, a, b)| {
+    data_iter: impl ExactSizeIterator<Item = Result<(CsrNonCanonical<i32>, usize, usize)>>,
+) -> impl ExactSizeIterator<Item = Result<(Vec<Vec<Fragment>>, usize, usize)>> {
+    data_iter.map(move |r| {
+        let (mat, a, b) = r?;
         let row_offsets = mat.row_offsets();
         let col_indices = mat.col_indices();
         let values = mat.values();
         let beds = (0..(row_offsets.len() - 1))
             .into_par_iter()
             .map(|i| {
-                let row_start = row_offsets[i];
-                let row_end = row_offsets[i + 1];
+                let row_start = row_offsets[i] as usize;
+                let row_end = row_offsets[i + 1] as usize;
                 (row_start..row_end)
                     .flat_map(|j| {
-                        let (chrom, pos_5p) = index.get_position(col_indices[j]);
+                        let (chrom, pos_5p) = index.get_position(col_indices[j] as usize);
                         if exclude_chroms.contains(chrom) {
                             None
                         } else {
@@ -64,20 +68,23 @@ fn single_to_fragments(
                                 start = end.checked_add_signed(size).unwrap();
                                 strand = Strand::Reverse;
                             }
-                            Some(SingleRead {
-                                chrom: chrom.to_string(),
-                                start,
-                                end,
-                                barcode,
-                                count,
-                                strand,
-                            }.into())
+                            Some(
+                                SingleRead {
+                                    chrom: chrom.to_string(),
+                                    start,
+                                    end,
+                                    barcode,
+                                    count,
+                                    strand,
+                                }
+                                .into(),
+                            )
                         }
                     })
                     .collect()
             })
             .collect();
-        (beds, a, b)
+        Ok((beds, a, b))
     })
 }
 
@@ -87,41 +94,45 @@ fn pair_to_fragments(
     exclude_chroms: HashSet<String>,
     min_fragment_size: Option<u64>,
     max_fragment_size: Option<u64>,
-    data_iter: impl ExactSizeIterator<Item = (CsrNonCanonical<u32>, usize, usize)>,
-) -> impl ExactSizeIterator<Item = (Vec<Vec<Fragment>>, usize, usize)> {
-    data_iter.map(move |(mat, a, b)| {
+    data_iter: impl ExactSizeIterator<Item = Result<(CsrNonCanonical<u32>, usize, usize)>>,
+) -> impl ExactSizeIterator<Item = Result<(Vec<Vec<Fragment>>, usize, usize)>> {
+    data_iter.map(move |r| {
+        let (mat, a, b) = r?;
         let row_offsets = mat.row_offsets();
         let col_indices = mat.col_indices();
         let values = mat.values();
         let beds = (0..(row_offsets.len() - 1))
             .into_par_iter()
             .map(|i| {
-                let row_start = row_offsets[i];
-                let row_end = row_offsets[i + 1];
+                let row_start = row_offsets[i] as usize;
+                let row_end = row_offsets[i + 1] as usize;
                 (row_start..row_end)
                     .flat_map(|j| {
                         let size = values[j] as u64;
-                        let (chrom, start) = index.get_position(col_indices[j]);
+                        let (chrom, start) = index.get_position(col_indices[j] as usize);
                         if exclude_chroms.contains(chrom)
                             || min_fragment_size.map_or(false, |x| size < x)
                             || max_fragment_size.map_or(false, |x| size > x)
                         {
                             None
                         } else {
-                            Some(PairRead {
-                                chrom: chrom.to_string(),
-                                start,
-                                end: start + size,
-                                barcode: None,
-                                count: 1,
-                                strand: None,
-                            }.into())
+                            Some(
+                                PairRead {
+                                    chrom: chrom.to_string(),
+                                    start,
+                                    end: start + size,
+                                    barcode: None,
+                                    count: 1,
+                                    strand: None,
+                                }
+                                .into(),
+                            )
                         }
                     })
                     .collect()
             })
             .collect();
-        (beds, a, b)
+        Ok((beds, a, b))
     })
 }
 
@@ -217,7 +228,7 @@ impl FragmentData {
     /// Return an iterator of raw fragments.
     pub fn into_fragments(
         self,
-    ) -> Box<dyn ExactSizeIterator<Item = (Vec<Vec<Fragment>>, usize, usize)>> {
+    ) -> Box<dyn ExactSizeIterator<Item = Result<(Vec<Vec<Fragment>>, usize, usize)>>> {
         match self.data_iter {
             CompressedFragmentIter::FragmentSingle(iter) => {
                 Box::new(single_to_fragments(self.index, self.exclude_chroms, iter))
@@ -238,12 +249,13 @@ impl FragmentData {
     pub fn into_fragment_groups<F, K>(
         self,
         key: F,
-    ) -> impl ExactSizeIterator<Item = HashMap<K, Vec<(usize, Fragment)>>>
+    ) -> impl ExactSizeIterator<Item = Result<HashMap<K, Vec<(usize, Fragment)>>>>
     where
         F: Fn(usize) -> K,
         K: Eq + PartialEq + std::hash::Hash,
     {
-        self.into_fragments().map(move |(vals, start, _)| {
+        self.into_fragments().map(move |r| {
+            let (vals, start, _) = r?;
             let mut ordered = HashMap::new();
             vals.into_iter().enumerate().for_each(|(i, xs)| {
                 let idx = start + i;
@@ -252,38 +264,35 @@ impl FragmentData {
                     .or_insert_with(Vec::new)
                     .extend(xs.into_iter().map(|x| (idx, x)));
             });
-            ordered
+            Ok(ordered)
         })
     }
 
     /// Output the raw coverage matrix.
     pub fn into_array_iter(
         self,
-    ) -> Box<dyn ExactSizeIterator<Item = (CsrMatrix<u32>, usize, usize)>> {
+    ) -> Box<dyn ExactSizeIterator<Item = Result<(CsrMatrix<u32>, usize, usize)>>> {
         let index = self.get_gindex();
         let ori_index = self.index;
         match self.data_iter {
-            CompressedFragmentIter::FragmentPaired(mat_iter) => {
-                Box::new(mat_iter.map(move |(mat, i, j)| {
-                    let new_mat = gen_mat_pair::<u32>(
-                        &ori_index,
-                        &index,
-                        &self.exclude_chroms,
-                        self.min_fragment_size,
-                        self.max_fragment_size,
-                        self.counting_strategy,
-                        mat,
-                    );
-                    (new_mat, i, j)
-                }))
-            }
-            CompressedFragmentIter::FragmentSingle(mat_iter) => {
-                Box::new(mat_iter.map(move |(mat, i, j)| {
-                    let new_mat =
-                        gen_mat_single::<u32>(&ori_index, &index, &self.exclude_chroms, mat);
-                    (new_mat, i, j)
-                }))
-            }
+            CompressedFragmentIter::FragmentPaired(mat_iter) => Box::new(mat_iter.map(move |r| {
+                let (mat, i, j) = r?;
+                let new_mat = gen_mat_pair::<u32>(
+                    &ori_index,
+                    &index,
+                    &self.exclude_chroms,
+                    self.min_fragment_size,
+                    self.max_fragment_size,
+                    self.counting_strategy,
+                    mat,
+                );
+                Ok((new_mat, i, j))
+            })),
+            CompressedFragmentIter::FragmentSingle(mat_iter) => Box::new(mat_iter.map(move |r| {
+                let (mat, i, j) = r?;
+                let new_mat = gen_mat_single::<u32>(&ori_index, &index, &self.exclude_chroms, mat);
+                Ok((new_mat, i, j))
+            })),
         }
     }
 
@@ -291,13 +300,14 @@ impl FragmentData {
     pub fn into_aggregated_array_iter<C>(
         self,
         counter: C,
-    ) -> impl ExactSizeIterator<Item = (CsrMatrix<u32>, usize, usize)>
+    ) -> impl ExactSizeIterator<Item = Result<(CsrMatrix<u32>, usize, usize)>>
     where
         C: FeatureCounter<Value = u32> + Clone + Sync,
     {
         let n_col = counter.num_features();
         let strategy = self.counting_strategy;
-        self.into_fragments().map(move |(data, i, j)| {
+        self.into_fragments().map(move |r| {
+            let (data, i, j) = r?;
             let vec = data
                 .into_par_iter()
                 .map(|beds| {
@@ -308,12 +318,7 @@ impl FragmentData {
                     coverage.get_values()
                 })
                 .collect::<Vec<_>>();
-            let (r, c, offset, ind, data) = to_csr_data(vec, n_col);
-            (
-                CsrMatrix::try_from_csr_data(r, c, offset, ind, data).unwrap(),
-                i,
-                j,
-            )
+            Ok((csr_from_rows(vec, n_col), i, j))
         })
     }
 }
@@ -334,11 +339,11 @@ where
         .into_par_iter()
         .map(|row| {
             let mut count: BTreeMap<usize, T> = BTreeMap::new();
-            let row_start = row_offsets[row];
-            let row_end = row_offsets[row + 1];
+            let row_start = row_offsets[row] as usize;
+            let row_end = row_offsets[row + 1] as usize;
 
             for k in row_start..row_end {
-                let (chrom, pos) = ori_index.get_position(col_indices[k]);
+                let (chrom, pos) = ori_index.get_position(col_indices[k] as usize);
                 if exclude_chroms.is_empty() || !exclude_chroms.contains(chrom) {
                     let i = new_index.get_position_rev(chrom, pos);
                     let entry = count.entry(i).or_insert(Zero::zero());
@@ -348,8 +353,7 @@ where
             count.into_iter().collect::<Vec<_>>()
         })
         .collect::<Vec<_>>();
-    let (r, c, offset, ind, data) = to_csr_data(vec, new_index.len());
-    CsrMatrix::try_from_csr_data(r, c, offset, ind, data).unwrap()
+    csr_from_rows(vec, new_index.len())
 }
 
 #[inline]
@@ -372,10 +376,10 @@ where
         .into_par_iter()
         .map(|row| {
             let mut count: BTreeMap<usize, T> = BTreeMap::new();
-            let row_start = row_offsets[row];
-            let row_end = row_offsets[row + 1];
+            let row_start = row_offsets[row] as usize;
+            let row_end = row_offsets[row + 1] as usize;
             for k in row_start..row_end {
-                let (chrom, start) = ori_index.get_position(col_indices[k]);
+                let (chrom, start) = ori_index.get_position(col_indices[k] as usize);
                 let frag_size = values[k] as u64;
                 let end = start + frag_size - 1;
                 if !exclude_chroms.contains(chrom)
@@ -419,8 +423,7 @@ where
             count.into_iter().collect::<Vec<_>>()
         })
         .collect::<Vec<_>>();
-    let (r, c, offset, ind, data) = to_csr_data(vec, new_index.len());
-    CsrMatrix::try_from_csr_data(r, c, offset, ind, data).unwrap()
+    csr_from_rows(vec, new_index.len())
 }
 
 pub struct ContactData<I> {
@@ -461,38 +464,29 @@ where
         let new_size = index.len();
         self.coverage.map(move |mat| {
             let new_mat = if self.resolution <= 1 {
-                let (pattern, data) = mat.into_pattern_and_values();
-                let new_data = data
-                    .into_iter()
-                    .map(|x| T::from_u32(x).unwrap())
-                    .collect::<Vec<_>>();
-                CsrMatrix::try_from_pattern_and_values(pattern, new_data).unwrap()
+                mat.map(|x| T::from_u32(*x).unwrap())
             } else {
-                let n = mat.nrows();
+                let n = mat.rows();
                 let vec = (0..n)
                     .into_par_iter()
                     .map(|k| {
-                        let row = mat.get_row(k).unwrap();
+                        let row = mat.outer_view(k).unwrap();
                         let mut count: BTreeMap<usize, T> = BTreeMap::new();
-                        row.col_indices()
-                            .into_iter()
-                            .zip(row.values())
-                            .for_each(|(idx, val)| {
-                                let ridx = idx / genome_size;
-                                let cidx = idx % genome_size;
-                                let locus1 = ori_index.get_region(ridx);
-                                let locus2 = ori_index.get_region(cidx);
-                                let i1 = index.get_position_rev(locus1.chrom(), locus1.start());
-                                let i2 = index.get_position_rev(locus2.chrom(), locus2.start());
-                                let i = i1 * new_size + i2;
-                                let val = T::from_u32(*val).unwrap();
-                                *count.entry(i).or_insert(Zero::zero()) += val;
-                            });
+                        row.iter().for_each(|(idx, val)| {
+                            let ridx = idx / genome_size;
+                            let cidx = idx % genome_size;
+                            let locus1 = ori_index.get_region(ridx);
+                            let locus2 = ori_index.get_region(cidx);
+                            let i1 = index.get_position_rev(locus1.chrom(), locus1.start());
+                            let i2 = index.get_position_rev(locus2.chrom(), locus2.start());
+                            let i = i1 * new_size + i2;
+                            let val = T::from_u32(*val).unwrap();
+                            *count.entry(i).or_insert(Zero::zero()) += val;
+                        });
                         count.into_iter().collect::<Vec<_>>()
                     })
                     .collect::<Vec<_>>();
-                let (r, c, offset, ind, data) = to_csr_data(vec, new_size * new_size);
-                CsrMatrix::try_from_csr_data(r, c, offset, ind, data).unwrap()
+                csr_from_rows(vec, new_size * new_size)
             };
             new_mat
         })
@@ -601,7 +595,7 @@ pub struct BaseData<I> {
 
 impl<I> BaseData<I>
 where
-    I: ExactSizeIterator<Item = (DynCsrMatrix, usize, usize)>,
+    I: ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>>,
 {
     pub fn new(chrom_sizes: ChromSizes, data_iter: I) -> Self {
         Self {
@@ -633,7 +627,9 @@ where
     }
 
     /// Return an iterator of raw values.
-    pub fn into_values(self) -> impl ExactSizeIterator<Item = (Vec<Vec<BaseValue>>, usize, usize)> {
+    pub fn into_values(
+        self,
+    ) -> impl ExactSizeIterator<Item = Result<(Vec<Vec<BaseValue>>, usize, usize)>> {
         fn helper<'a, T>(
             mat: CsrMatrix<T>,
             exclude_chroms: &'a HashSet<String>,
@@ -643,17 +639,18 @@ where
             T: Copy + Send + Sync,
             BaseValue: From<(&'a str, u64, T)>,
         {
-            let row_offsets = mat.row_offsets();
-            let col_indices = mat.col_indices();
-            let values = mat.values();
+            let indptr = mat.indptr();
+            let row_offsets = indptr.raw_storage();
+            let col_indices = mat.indices();
+            let values = mat.data();
             (0..(row_offsets.len() - 1))
                 .into_par_iter()
                 .map(|i| {
-                    let row_start = row_offsets[i];
-                    let row_end = row_offsets[i + 1];
+                    let row_start = row_offsets[i] as usize;
+                    let row_end = row_offsets[i + 1] as usize;
                     (row_start..row_end)
                         .flat_map(|j| {
-                            let (chrom, start) = index.get_position(col_indices[j]);
+                            let (chrom, start) = index.get_position(col_indices[j] as usize);
                             if exclude_chroms.contains(chrom) {
                                 None
                             } else {
@@ -668,21 +665,28 @@ where
 
         let exclude_chroms = self.exclude_chroms;
         let index = self.index;
-        self.data_iter.map(move |(mat, a, b)| {
+        self.data_iter.map(move |r| {
+            let (mat, a, b) = r?;
             let values = match mat.data_type() {
-                DataType::CsrMatrix(ScalarType::I32) => helper(
-                    CsrMatrix::<i32>::try_from(mat).unwrap(),
+                DataType::CsrMatrix {
+                    dtype: ScalarType::I32,
+                    ..
+                } => helper(
+                    ArrayConvert::<CsrMatrix<i32>>::try_convert(mat)?,
                     &exclude_chroms,
                     &index,
                 ),
-                DataType::CsrMatrix(ScalarType::F32) => helper(
-                    CsrMatrix::<f32>::try_from(mat).unwrap(),
+                DataType::CsrMatrix {
+                    dtype: ScalarType::F32,
+                    ..
+                } => helper(
+                    ArrayConvert::<CsrMatrix<f32>>::try_convert(mat)?,
                     &exclude_chroms,
                     &index,
                 ),
-                _ => panic!("Unsupported data type"),
+                ty => bail!("Unsupported data type: {ty:?}"),
             };
-            (values, a, b)
+            Ok((values, a, b))
         })
     }
 
@@ -692,7 +696,7 @@ where
         self,
         val_ty: ValueType,
         summary_ty: SummaryType,
-    ) -> impl ExactSizeIterator<Item = (ArrayData, usize, usize)> {
+    ) -> impl ExactSizeIterator<Item = Result<(ArrayData, usize, usize)>> {
         fn helper<'a, T>(
             mat: CsrMatrix<T>,
             val_ty: ValueType,
@@ -704,18 +708,19 @@ where
         where
             T: Copy + Send + Sync + ValueGetter,
         {
-            let row_offsets = mat.row_offsets();
-            let col_indices = mat.col_indices();
-            let values = mat.values();
-            let vec = (0..mat.nrows())
+            let indptr = mat.indptr();
+            let row_offsets = indptr.raw_storage();
+            let col_indices = mat.indices();
+            let values = mat.data();
+            let vec = (0..mat.rows())
                 .into_par_iter()
                 .map(|row| {
                     let mut count: BTreeMap<usize, Vec<f32>> = BTreeMap::new();
-                    let row_start = row_offsets[row];
-                    let row_end = row_offsets[row + 1];
+                    let row_start = row_offsets[row] as usize;
+                    let row_end = row_offsets[row + 1] as usize;
 
                     for k in row_start..row_end {
-                        let (chrom, pos) = ori_index.get_position(col_indices[k]);
+                        let (chrom, pos) = ori_index.get_position(col_indices[k] as usize);
                         if exclude_chroms.is_empty() || !exclude_chroms.contains(chrom) {
                             let i = index.get_position_rev(chrom, pos);
                             let entry = count.entry(i).or_insert(Vec::new());
@@ -735,34 +740,40 @@ where
                         .collect::<Vec<_>>()
                 })
                 .collect::<Vec<_>>();
-            let (r, c, offset, ind, data) = to_csr_data(vec, index.len());
-            CsrMatrix::try_from_csr_data(r, c, offset, ind, data).unwrap()
+            csr_from_rows(vec, index.len())
         }
 
         let index = self.get_gindex();
         let ori_index = self.index;
 
-        self.data_iter.map(move |(mat, i, j)| {
+        self.data_iter.map(move |r| {
+            let (mat, i, j) = r?;
             let new_mat = match mat.data_type() {
-                DataType::CsrMatrix(ScalarType::I32) => helper(
-                    CsrMatrix::<i32>::try_from(mat).unwrap(),
+                DataType::CsrMatrix {
+                    dtype: ScalarType::I32,
+                    ..
+                } => helper(
+                    ArrayConvert::<CsrMatrix<i32>>::try_convert(mat)?,
                     val_ty,
                     summary_ty,
                     &self.exclude_chroms,
                     &ori_index,
                     &index,
                 ),
-                DataType::CsrMatrix(ScalarType::F32) => helper(
-                    CsrMatrix::<f32>::try_from(mat).unwrap(),
+                DataType::CsrMatrix {
+                    dtype: ScalarType::F32,
+                    ..
+                } => helper(
+                    ArrayConvert::<CsrMatrix<f32>>::try_convert(mat)?,
                     val_ty,
                     summary_ty,
                     &self.exclude_chroms,
                     &ori_index,
                     &index,
                 ),
-                _ => panic!("Unsupported data type"),
+                ty => bail!("Unsupported data type: {ty:?}"),
             };
-            (new_mat.into(), i, j)
+            Ok((new_mat.into(), i, j))
         })
     }
 
@@ -773,7 +784,7 @@ where
         counter: C,
         val_ty: ValueType,
         summary_ty: SummaryType,
-    ) -> impl ExactSizeIterator<Item = (ArrayData, usize, usize)>
+    ) -> impl ExactSizeIterator<Item = Result<(ArrayData, usize, usize)>>
     where
         C: FeatureCounter<Value = f32> + Clone + Sync,
     {
@@ -789,23 +800,20 @@ where
             T: Copy + Send + Sync + ValueGetter,
             C: FeatureCounter<Value = f32> + Clone + Sync,
         {
-            (0..data.nrows())
+            (0..data.rows())
                 .into_par_iter()
                 .map(|i| {
                     let mut coverage = counter.clone();
-                    let row = data.get_row(i).unwrap();
-                    row.col_indices()
-                        .into_iter()
-                        .zip(row.values())
-                        .for_each(|(idx, val)| {
-                            let (chrom, pos) = index.get_position(*idx);
-                            if exclude_chroms.is_empty() || !exclude_chroms.contains(chrom) {
-                                coverage.insert(
-                                    &GenomicRange::new(chrom, pos, pos + 1),
-                                    val.get_value(val_ty).unwrap(),
-                                );
-                            }
-                        });
+                    let row = data.outer_view(i).unwrap();
+                    row.iter().for_each(|(idx, val)| {
+                        let (chrom, pos) = index.get_position(idx);
+                        if exclude_chroms.is_empty() || !exclude_chroms.contains(chrom) {
+                            coverage.insert(
+                                &GenomicRange::new(chrom, pos, pos + 1),
+                                val.get_value(val_ty).unwrap(),
+                            );
+                        }
+                    });
                     match summary_ty {
                         SummaryType::Mean => coverage
                             .get_values_and_counts()
@@ -819,35 +827,35 @@ where
         }
 
         let n_col = counter.num_features();
-        self.data_iter.map(move |(data, i, j)| {
+        self.data_iter.map(move |r| {
+            let (data, i, j) = r?;
             let vec = match data.data_type() {
-                DataType::CsrMatrix(ScalarType::I32) => helper(
-                    CsrMatrix::<i32>::try_from(data).unwrap(),
+                DataType::CsrMatrix {
+                    dtype: ScalarType::I32,
+                    ..
+                } => helper(
+                    ArrayConvert::<CsrMatrix<i32>>::try_convert(data)?,
                     counter.clone(),
                     val_ty,
                     summary_ty,
                     &self.exclude_chroms,
                     &self.index,
                 ),
-                DataType::CsrMatrix(ScalarType::F32) => helper(
-                    CsrMatrix::<f32>::try_from(data).unwrap(),
+                DataType::CsrMatrix {
+                    dtype: ScalarType::F32,
+                    ..
+                } => helper(
+                    ArrayConvert::<CsrMatrix<f32>>::try_convert(data)?,
                     counter.clone(),
                     val_ty,
                     summary_ty,
                     &self.exclude_chroms,
                     &self.index,
                 ),
-                _ => panic!("Unsupported data type"),
+                ty => bail!("Unsupported data type: {ty:?}"),
             };
 
-            let (r, c, offset, ind, data) = to_csr_data(vec, n_col);
-            (
-                CsrMatrix::try_from_csr_data(r, c, offset, ind, data)
-                    .unwrap()
-                    .into(),
-                i,
-                j,
-            )
+            Ok((csr_from_rows(vec, n_col).into(), i, j))
         })
     }
 }
@@ -868,74 +876,67 @@ pub struct ChromValueIter<I> {
 
 impl<'a, I> ChromValueIter<I>
 where
-    I: ExactSizeIterator<Item = (DynCsrMatrix, usize, usize)> + 'a,
+    I: ExactSizeIterator<Item = Result<(DynIndSparseMatrix, usize, usize)>> + 'a,
 {
     /// Aggregate the values in the iterator by the given `FeatureCounter`.
     pub fn aggregate_by<C, T>(
         self,
         mut counter: C,
-    ) -> impl ExactSizeIterator<Item = (CsrMatrix<T>, usize, usize)>
+    ) -> impl ExactSizeIterator<Item = Result<(CsrMatrix<T>, usize, usize)>>
     where
         C: FeatureCounter<Value = T> + Clone + Sync,
         T: Copy + Sync + Send + num::ToPrimitive,
-        DynCsrMatrix: ArrayConvert<CsrMatrix<T>>,
+        DynArray: ArrayConvert<Array1<T>>,
     {
         let n_col = counter.num_features();
         counter.reset();
-        self.iter.map(move |(mat, i, j)| {
-            let mat: CsrMatrix<T> = mat.try_convert().unwrap();
+        self.iter.map(move |r| {
+            let (mat, i, j) = r?;
+            let mat: CsrMatrix<T> = mat.try_convert()?;
+            anyhow::ensure!(mat.is_csr(), "expected a CSR matrix, got CSC");
             let n = j - i;
             let vec = (0..n)
                 .into_par_iter()
                 .map(|k| {
-                    let row = mat.get_row(k).unwrap();
+                    let row = mat.outer_view(k).unwrap();
                     let mut coverage = counter.clone();
-                    row.col_indices()
-                        .into_iter()
-                        .zip(row.values())
-                        .for_each(|(idx, val)| {
-                            coverage.insert(&self.regions[*idx], *val);
-                        });
+                    row.iter().for_each(|(idx, val)| {
+                        coverage.insert(&self.regions[idx], *val);
+                    });
                     coverage.get_values()
                 })
                 .collect::<Vec<_>>();
-            let (r, c, offset, ind, data) = to_csr_data(vec, n_col);
-            (
-                CsrMatrix::try_from_csr_data(r, c, offset, ind, data).unwrap(),
-                i,
-                j,
-            )
+            Ok((csr_from_rows(vec, n_col), i, j))
         })
     }
 }
 
 impl<I, T> Iterator for ChromValueIter<I>
 where
-    I: Iterator<Item = (CsrMatrix<T>, usize, usize)>,
+    I: Iterator<Item = Result<(CsrMatrix<T>, usize, usize)>>,
     T: Copy,
 {
-    type Item = (Vec<ChromValues<T>>, usize, usize);
+    type Item = Result<(Vec<ChromValues<T>>, usize, usize)>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        self.iter.next().map(|(x, start, end)| {
+        self.iter.next().map(|r| {
+            let (x, start, end) = r?;
             let values = x
-                .row_iter()
+                .outer_iterator()
                 .map(|row| {
-                    row.col_indices()
-                        .iter()
-                        .zip(row.values())
-                        .map(|(i, v)| BedGraph::from_bed(&self.regions[*i], *v))
+                    row.iter()
+                        .map(|(i, v)| BedGraph::from_bed(&self.regions[i], *v))
                         .collect()
                 })
                 .collect();
-            (values, start, end)
+            Ok((values, start, end))
         })
     }
 }
 
 impl<I, T> ExactSizeIterator for ChromValueIter<I>
 where
-    I: Iterator<Item = (CsrMatrix<T>, usize, usize)>,
+    I: Iterator<Item = Result<(CsrMatrix<T>, usize, usize)>>,
     T: Copy,
 {
     fn len(&self) -> usize {
