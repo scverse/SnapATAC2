@@ -2,9 +2,10 @@ use crate::utils::{AnnDataLike, parse_compression, read_genomic_ranges};
 use snapatac2_core::{
     SnapData,
     export::{
-        BedGraphOptions, CoverageOutputFormat, Exporter, FragmentLengthFilter, Normalization,
-        NormalizationOptions, OutputFiles,
+        BedGraphOptions, CoverageOutputFormat, Exporter, Normalization, NormalizationOptions,
+        OutputFiles,
     },
+    feature_count::FragmentLengthFilter,
     utils,
 };
 

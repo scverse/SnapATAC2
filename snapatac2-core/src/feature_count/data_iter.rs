@@ -150,6 +150,27 @@ pub struct FragmentData {
     counting_strategy: CountingStrategy,
 }
 
+/// Keep only fragments whose length lies within the given bounds.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct FragmentLengthFilter {
+    pub min: Option<u64>,
+    pub max: Option<u64>,
+}
+
+/// How to count fragments into a feature matrix.
+#[derive(Debug, Clone, Copy)]
+pub struct FragmentCounting {
+    pub strategy: CountingStrategy,
+    pub length: FragmentLengthFilter,
+}
+
+/// How to summarize per-base values into a feature matrix.
+#[derive(Debug, Clone, Copy)]
+pub struct BaseValueSummary {
+    pub value_type: ValueType,
+    pub summary_type: SummaryType,
+}
+
 impl FragmentData {
     pub fn new(chrom_sizes: ChromSizes, data_iter: CompressedFragmentIter) -> Self {
         Self {
@@ -218,9 +239,22 @@ impl FragmentData {
         self
     }
 
+    /// Set the minimum and maximum fragment size.
+    pub fn filter_length(mut self, filter: FragmentLengthFilter) -> Self {
+        self.min_fragment_size = filter.min;
+        self.max_fragment_size = filter.max;
+        self
+    }
+
     pub fn set_counting_strategy(mut self, counting_strategy: CountingStrategy) -> Self {
         self.counting_strategy = counting_strategy;
         self
+    }
+
+    /// Set the counting strategy and fragment size filter.
+    pub fn with_counting(self, counting: FragmentCounting) -> Self {
+        self.set_counting_strategy(counting.strategy)
+            .filter_length(counting.length)
     }
 
     /// Return an iterator of raw fragments.

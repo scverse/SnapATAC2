@@ -13,10 +13,12 @@ use anyhow::{Context, Result, bail};
 use bed_utils::bed::GenomicRange;
 pub use counter::{CountingStrategy, FeatureCounter};
 pub use data_iter::{
-    BaseData, BaseValue, ChromValueIter, CompressedFragmentIter, ContactData, FragmentData,
-    ValueType,
+    BaseData, BaseValue, BaseValueSummary, ChromValueIter, CompressedFragmentIter, ContactData,
+    FragmentCounting, FragmentData, FragmentLengthFilter, ValueType,
 };
-pub use matrix::{create_gene_matrix, create_peak_matrix, create_tile_matrix};
+pub use matrix::{
+    CountingOptions, MatrixInput, create_gene_matrix, create_peak_matrix, create_tile_matrix,
+};
 use num::integer::div_ceil;
 use polars::frame::DataFrame;
 

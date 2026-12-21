@@ -1,4 +1,4 @@
-use crate::feature_count::{CountingStrategy, FragmentData, SnapData};
+use crate::feature_count::{CountingStrategy, FragmentLengthFilter, SnapData};
 use crate::genome::ChromSizes;
 use crate::{
     preprocessing::Fragment,
@@ -40,25 +40,6 @@ impl std::str::FromStr for CoverageOutputFormat {
             "BIGWIG" => Ok(CoverageOutputFormat::BigWig),
             _ => Err(format!("unknown output format: {}", s)),
         }
-    }
-}
-
-/// Keep only fragments whose length lies within the given bounds.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct FragmentLengthFilter {
-    pub min: Option<u64>,
-    pub max: Option<u64>,
-}
-
-impl FragmentLengthFilter {
-    fn apply(self, mut data: FragmentData) -> FragmentData {
-        if let Some(min) = self.min {
-            data = data.min_fragment_size(min);
-        }
-        if let Some(max) = self.max {
-            data = data.max_fragment_size(max);
-        }
-        data
     }
 }
 
@@ -155,8 +136,8 @@ pub trait Exporter: SnapData {
         let style = ProgressStyle::with_template(
             "[{elapsed}] {bar:40.cyan/blue} {pos:>7}/{len:7} (eta: {eta})",
         )?;
-        filter
-            .apply(self.get_fragment_iter(1000)?)
+        self.get_fragment_iter(1000)?
+            .filter_length(filter)
             .into_fragment_groups(|i| group_by[i])
             .progress_with_style(style)
             .try_for_each(|group| {
@@ -219,8 +200,8 @@ pub trait Exporter: SnapData {
         let style = ProgressStyle::with_template(
             "[{elapsed}] {bar:40.cyan/blue} {pos:>7}/{len:7} (eta: {eta})",
         )?;
-        filter
-            .apply(self.get_fragment_iter(1000)?)
+        self.get_fragment_iter(1000)?
+            .filter_length(filter)
             .into_fragment_groups(|i| group_by[i])
             .progress_with_style(style)
             .try_for_each(|group| {

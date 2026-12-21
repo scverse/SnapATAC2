@@ -18,6 +18,15 @@ use polars::prelude::{Column, DataFrame, Series};
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::collections::{BTreeMap, HashSet};
 
+/// Which barcodes to import.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BarcodeFilter<'a> {
+    /// If specified, only import these barcodes.
+    pub white_list: Option<&'a HashSet<String>>,
+    /// Skip barcodes with fewer unique fragments.
+    pub min_num_fragment: u64,
+}
+
 /// Import fragments
 /// Fragments are reprensented as a sparse matrix with rows as barcodes and columns as genomic coordinates.
 /// Each entry in the matrix encodes the size of the fragment.
@@ -33,8 +42,7 @@ pub fn import_fragments<A, I>(
     is_paired: bool,
     mitochrondrial_dna: &HashSet<String>,
     chrom_sizes: &ChromSizes,
-    white_list: Option<&HashSet<String>>,
-    min_num_fragment: u64,
+    barcode_filter: BarcodeFilter<'_>,
     chunk_size: usize,
 ) -> Result<()>
 where
@@ -65,7 +73,7 @@ where
     let frag_chunked = frag_grouped
         .into_iter()
         .progress_with(spinner)
-        .filter(|(key, _)| white_list.is_none_or(|x| x.contains(key)))
+        .filter(|(key, _)| barcode_filter.white_list.is_none_or(|x| x.contains(key)))
         .chunks(chunk_size);
     let mut arrays = frag_chunked
         .into_iter()
@@ -77,7 +85,7 @@ where
                     data,
                     mitochrondrial_dna,
                     &genome_index,
-                    min_num_fragment,
+                    barcode_filter.min_num_fragment,
                     &mut scanned_barcodes,
                     &mut saved_barcodes,
                     &mut qc,
@@ -87,7 +95,7 @@ where
                     data,
                     mitochrondrial_dna,
                     &genome_index,
-                    min_num_fragment,
+                    barcode_filter.min_num_fragment,
                     &mut scanned_barcodes,
                     &mut saved_barcodes,
                     &mut qc,

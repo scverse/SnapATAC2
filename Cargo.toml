@@ -1,7 +1,8 @@
 [package]
 name = "snapatac2"
 version = "2.10.0"
-edition = "2021"
+edition = "2024"
+rust-version.workspace = true
 authors = ["Kai Zhang <kai@kzhang.org>"]
 description = "Rust APIs"
 license = "MIT"
@@ -12,7 +13,10 @@ keywords = ["single-cell", "biology"]
 
 [workspace]
 members = ["snapatac2-core"]
-resolver = "2"
+
+[workspace.package]
+# polars → sysinfo
+rust-version = "1.95"
 
 [workspace.dependencies]
 snapatac2-core = { path = "snapatac2-core" }
