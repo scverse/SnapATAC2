@@ -3,7 +3,7 @@ use snapatac2_core::utils::{CsrMatrix, PrefetchIterator, csr_from_rows};
 
 use anndata::{
     AnnDataOp, ArrayData, ArrayElemOp, Backend, Selectable,
-    data::{ArrayConvert, SelectInfoElem, Stackable},
+    data::{SelectInfoElem, Stackable},
 };
 use anndata_hdf5::H5;
 use anyhow::Context as _;
@@ -162,18 +162,14 @@ pub(crate) fn spectral_embedding_nystrom<'py>(
             info!("Compute IDF and extract submatrix...");
             // Extract submatrix and compute idf
             let feat = selected_features.clone();
-            // TODO: use `chunks_cast::<CsrMatrix<f64>>` in both chunk loops below once
-            // https://github.com/scverse/anndata-rs/pull/93 is released
-            // (makes its iterator `'static`, which `PrefetchIterator` needs)
             let (seed_mat, idf): (CsrMatrix<f64>, Vec<f64>) = get_submatrix_and_idf(
                 PrefetchIterator::new(
                     $data
                         .x()?
-                        .chunks::<ArrayData>(chunk_size * num_threads)?
+                        .chunks_cast::<CsrMatrix<f64>>(chunk_size * num_threads)?
                         .context("X is empty")?
                         .map(move |chunk| {
-                            let (x, i, j) = chunk?;
-                            let mat: CsrMatrix<f64> = x.try_convert()?;
+                            let (mat, i, j) = chunk?;
                             ensure!(mat.is_csr(), "X must be a CSR matrix");
                             anyhow::Ok((mat.select_axis(1, &feat)?, i, j))
                         })
@@ -194,10 +190,10 @@ pub(crate) fn spectral_embedding_nystrom<'py>(
             let data_iter = PrefetchIterator::new(
                 $data
                     .x()?
-                    .chunks::<ArrayData>(chunk_size * num_threads)?
+                    .chunks_cast::<CsrMatrix<f64>>(chunk_size * num_threads)?
                     .context("X is empty")?
                     .map(move |r| {
-                        let mat: CsrMatrix<f64> = r?.0.try_convert()?;
+                        let mat = r?.0;
                         ensure!(mat.is_csr(), "X must be a CSR matrix");
                         mat.select_axis(1, &selected_features)
                     })
