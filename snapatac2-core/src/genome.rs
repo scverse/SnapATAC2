@@ -163,8 +163,9 @@ impl Promoters {
         let regions = transcripts
             .iter()
             .map(|transcript| {
+                // 1-based closed [left, right] to 0-based half-open [left, right).
                 let left = (<Position as Into<usize>>::into(transcript.left) - 1) as u64;
-                let right = (<Position as Into<usize>>::into(transcript.right) - 1) as u64;
+                let right = <Position as Into<usize>>::into(transcript.right) as u64;
                 let (start, end) = match transcript.strand {
                     Strand::Forward => (
                         left.saturating_sub(upstream),
@@ -595,5 +596,78 @@ mod tests {
         //let failed_line = "NC_051341.1\tGnomon\ttranscript\t26923605\t26924789\t.\t+\t.\tgene_id \"RGD1565766\"; transcript_id \"XM_039113095.1\"; db_xref \"GeneID:500622\"; gbkey \"mRNA\"; gene_name \"RGD1565766\"; model_evidence \"Supporting evidence includes similarity to: 1 EST, 4 Proteins, and 100% coverage of the annotated genomic feature by RNAseq alignments\"; product \"hypothetical gene supported by BC088468; NM_001009712\"; transcript_biotype \"mRNA\";";
         let worked = "chr1\tG\ttranscript\t26\t92\t.\t+\t.\tgene_id \"RGD\"; transcript_id \"XM_5\"; gene_name \"RGD\"; note \"note1;note2\";";
         assert!(read_transcripts_from_gtf(worked.as_bytes(), &Default::default()).is_ok());
+    }
+
+    fn transcript(left: usize, right: usize, strand: Strand) -> Transcript {
+        Transcript {
+            transcript_name: None,
+            transcript_id: "t".to_string(),
+            gene_name: "g".to_string(),
+            gene_id: "g".to_string(),
+            is_coding: None,
+            chrom: "chr1".to_string(),
+            left: Position::try_from(left).unwrap(),
+            right: Position::try_from(right).unwrap(),
+            strand,
+        }
+    }
+
+    /// 0-based, half-open region of a single transcript.
+    fn promoter_region(
+        transcript: Transcript,
+        upstream: u64,
+        downstream: u64,
+        include_gene_body: bool,
+    ) -> (u64, u64) {
+        let promoters = Promoters::new(vec![transcript], upstream, downstream, include_gene_body);
+        let region = promoters.regions.iter().next().unwrap();
+        (region.start(), region.end())
+    }
+
+    #[test]
+    fn test_promoter_regions() {
+        // Bases 101-200 (1-based, closed) are [100, 200) in 0-based, half-open coordinates.
+        let forward = || transcript(101, 200, Strand::Forward);
+        let reverse = || transcript(101, 200, Strand::Reverse);
+
+        // The gene body covers every base of the transcript.
+        assert_eq!(promoter_region(forward(), 0, 0, true), (100, 200));
+        assert_eq!(promoter_region(reverse(), 0, 0, true), (100, 200));
+        assert_eq!(promoter_region(forward(), 20, 5, true), (80, 205));
+        assert_eq!(promoter_region(reverse(), 20, 5, true), (95, 220));
+
+        // Without the gene body: `upstream` bases, the TSS, and `downstream - 1` bases.
+        // The TSS is base 100 on the forward strand and base 199 on the reverse strand.
+        assert_eq!(promoter_region(forward(), 20, 5, false), (80, 105));
+        assert_eq!(promoter_region(reverse(), 20, 5, false), (195, 220));
+
+        // Regions are clipped at the start of the chromosome.
+        assert_eq!(promoter_region(forward(), 500, 0, true), (0, 200));
+        assert_eq!(promoter_region(reverse(), 0, 500, false), (0, 200));
+    }
+
+    #[test]
+    fn test_promoter_regions_are_strand_symmetric() {
+        // Mirroring a transcript on a chromosome must mirror its region.
+        let size = 10_000;
+        for include_gene_body in [true, false] {
+            for (upstream, downstream) in [(0, 1), (1, 0), (7, 3), (1000, 1000)] {
+                let (start, end) = promoter_region(
+                    transcript(4001, 5000, Strand::Forward),
+                    upstream,
+                    downstream,
+                    include_gene_body,
+                );
+                assert_eq!(
+                    promoter_region(
+                        transcript(5001, 6000, Strand::Reverse),
+                        upstream,
+                        downstream,
+                        include_gene_body,
+                    ),
+                    (size - end, size - start),
+                );
+            }
+        }
     }
 }
