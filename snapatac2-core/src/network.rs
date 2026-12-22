@@ -91,3 +91,28 @@ where
         links: assoc_regions,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::genome::read_transcripts_from_gtf;
+    use bed_utils::bed::GenomicRange;
+
+    #[test]
+    fn test_link_region_to_reverse_strand_promoter() {
+        // The TSS is base 199 (0-based), so 10 bases upstream reach base 209.
+        let gtf = "chr1\tt\ttranscript\t101\t200\t.\t-\t.\tgene_id \"g\"; gene_name \"g\"; transcript_id \"t\";";
+        let transcripts = read_transcripts_from_gtf(gtf.as_bytes(), &Default::default()).unwrap();
+        let promoters = Promoters::new(transcripts, 10, 10, false);
+        let linked = |start| {
+            let region = [GenomicRange::new("chr1", start, start + 1)];
+            !link_region_to_promoter(&region, &promoters).links[0].is_empty()
+        };
+
+        let expected: Vec<u64> = (190..210).collect();
+        assert_eq!(
+            (180..220).filter(|x| linked(*x)).collect::<Vec<_>>(),
+            expected
+        );
+    }
+}
