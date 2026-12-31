@@ -8,7 +8,7 @@ import anndata as ad
 import numpy as np
 from hypothesis import HealthCheck, given, settings
 from hypothesis.extra.numpy import *
-from pytest import fixture
+from pytest import fixture, mark
 from scipy.sparse import csr_matrix
 
 import snapatac2 as snap
@@ -246,6 +246,34 @@ def test_tile_matrix(datadir):
     counts = [total_count(data, i) for i in [500, 1000, 5000, 10000]]
     for i in range(1, len(counts)):
         assert counts[i] == counts[i - 1], f"Bin size {i} failed"
+
+
+@mark.parametrize(("n_features", "lower", "upper"), [(3000, 0, 0), (10000, 0.1, 0.1)])
+def test_select_features_ties(tmp_path, n_features, lower, upper):
+    # 10,000 features in a shuffled order, 2,000 with each count from 1 to 5, so
+    # every cut-off falls among features with equal counts. Large enough for
+    # NumPy's default sort to typically use its SIMD implementation, which
+    # orders ties differently by CPU.
+    totals = np.random.default_rng(0).permutation(np.repeat(np.arange(1, 6), 2000))
+    data = snap.AnnData(
+        filename=h5ad(tmp_path),
+        X=csr_matrix(totals.reshape(1, -1).astype(np.float64)),
+    )
+    mask = snap.pp.select_features(
+        data,
+        n_features=n_features,
+        filter_lower_quantile=lower,
+        filter_upper_quantile=upper,
+        inplace=False,
+    )
+    data.close()
+
+    # by count, then by position: of features with equal counts, the later rank higher
+    order = np.lexsort((np.arange(totals.size), totals))
+    n = order.size
+    expected = np.zeros(totals.size, dtype=bool)
+    expected[order[int(lower * n) : n - int(upper * n)][::-1][:n_features]] = True
+    np.testing.assert_array_equal(mask, expected)
 
 
 def test_spectral():

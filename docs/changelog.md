@@ -10,6 +10,7 @@
 ### Bugs fixed:
 
   - Fix `tl.spectral` with `sample_size` returning complex-valued embeddings with NumPy >= 2.5, which crashed on backed AnnData.
+  - Fix `pp.select_features` selecting different features on different CPUs when feature counts tie at a cut-off: features with equal counts are now ranked by their position, later first.
 
 ## Release 2.10.0 (released July 28, 2026)
 
