@@ -718,7 +718,8 @@ def _find_most_accessible_features(
     filter_upper_quantile,
     total_features,
 ) -> np.ndarray:
-    idx = np.argsort(feature_count)
+    # stable, so that features with equal counts are ranked the same way on every CPU
+    idx = np.argsort(feature_count, kind="stable")
     for i in range(idx.size):
         if feature_count[idx[i]] > 0:
             break
